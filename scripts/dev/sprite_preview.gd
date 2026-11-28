@@ -50,7 +50,7 @@ const NECK_COLOR: Color = Color(0.35, 0.75, 1.0, 0.7)
 ## paper-doll character must agree on this row or equipment will float.
 @export var baseline_row: int = 56
 ## Logical row the head joins the body, drawn in blue. -1 hides it.
-@export var neck_row: int = 34
+@export var neck_row: int = 30
 
 var _frame: int = 0
 var _elapsed: float = 0.0

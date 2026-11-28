@@ -31,7 +31,7 @@ const GHOST_TINT: Color = Color(1.0, 1.0, 1.0, 0.22)
 @export_range(1, 12) var zoom: int = 4
 @export var walking: bool = true
 @export_group("Guides")
-@export var head_row: int = 9
+@export var head_row: int = 13
 @export var feet_row: int = 56
 
 var _backdrop: int = 0
