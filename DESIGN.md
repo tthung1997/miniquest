@@ -793,20 +793,23 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   frames registered to bottom center: 32px for Bamboo, Blue Bat, and Red Spider,
   44px for Panda, and 76px for Elder Bear. The terrain atlases live in
   `assets/sprites/arena/briarwood/`.
+- **Briarwood Ink & Brass is the unified art direction** across UI, icons,
+  props, backdrops, and the Meadow arena: a shared 1px deep ink-plum outline
+  (`#181425`), dark hammered-slate surfaces (`#1a1e2c`–`#2e3447`), tarnished
+  antique-brass trim (`#8f6a32`–`#e8c46f`), and warm parchment text
+  (`#f0e8d8`), reserving peak saturation for rarity frames, gold, HP/danger
+  bars, and skill VFX.
+- **UI, icons, accessories, dais, and backdrops are custom**, generated
+  deterministically by `tools/build_ui_art.gd` into
+  `assets/sprites/ui/theme/`, `assets/sprites/ui/icons/`,
+  `assets/sprites/accessories/`, `assets/sprites/ui/`, and
+  `assets/sprites/props/` (with synced `.ase` sources beside backdrops and the
+  stone dais). `resources/ui/wood_theme.tres` carries the Slate & Brass theme
+  (preserving its resource UID across scenes).
 - Pack: **Ninja Adventure by Pixel-Boy** — CC0 (commercial use allowed,
-  attribution appreciated not required), 16×16, 50+ characters, 30+ monsters,
-  9 bosses, 60+ items, 30+ visual effects, UI, 2 fonts, 100+ SFX, 37 music
-  tracks, plus an official Godot 4 example project. **Confirmed.** Only the
-  selected files are copied into `assets/packs/ninja_adventure/` with the
-  licence. The Wood UI, `NormalFont.ttf`, and hub item icons still use them;
-  the previous arena and monster art is no longer referenced.
-  UI follows the pack's own palette: orange frames around a warm brown interior, dark olive
-  wells, light text, on a warm olive-grey background. The rest of the pack
-  stays outside the repo until something uses it.
-- The hub's dais, ground shadow, EXP star and empty equipment slot silhouettes
-  are custom LibreSprite art, with editable `.ase` sources beside their PNGs
-  under `assets/sprites/props/`, `assets/sprites/effects/` and
-  `assets/sprites/ui/`. Armour piece icons sit beside their sheets the same way.
+  attribution appreciated not required). All pack sprites, UI textures, tiles,
+  and monster sheets have been replaced with custom art; only
+  `assets/packs/ninja_adventure/ui/NormalFont.ttf` and `LICENSE.txt` remain.
 - **Boots art is custom and traced from the body.** Each of the 13 pairs is
   drawn over the body's own leg pixels on every frame, so it cannot drift from
   the walk, then differs by height, toe, cuff, trim and palette. Each pair's

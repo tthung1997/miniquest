@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://scripts/ui/skill_tree_view.gd" id="2_tree"]
 [ext_resource type="Script" path="res://scripts/ui/skill_frame.gd" id="3_frame"]
 [ext_resource type="PackedScene" path="res://scenes/ui/skill_node.tscn" id="4_node"]
-[ext_resource type="Texture2D" path="res://assets/packs/ninja_adventure/items/gold_coin.png" id="5_coin"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icons/gold_coin.png" id="5_coin"]
 
 [node name="SkillTreePanel" type="VBoxContainer"]
 theme_override_constants/separation = 6

@@ -59,8 +59,8 @@ const WEAPON_TITLES: Dictionary[StringName, String] = {
 ## Section titles for armour, indexed by ArmourItem.Piece.
 const PIECE_TITLES: PackedStringArray = ["HATS", "SHIRTS", "PANTS"]
 ## The awning's two stripes for the shelves, and for the sell tab.
-const BUY_STRIPES: Array[Color] = [Color(0.78, 0.22, 0.18), Color(0.95, 0.9, 0.78)]
-const SELL_STRIPES: Array[Color] = [Color(0.25, 0.55, 0.28), Color(0.95, 0.9, 0.78)]
+const BUY_STRIPES: Array[Color] = [Color(0.549, 0.176, 0.208), Color(0.902, 0.871, 0.784)]
+const SELL_STRIPES: Array[Color] = [Color(0.18, 0.388, 0.275), Color(0.902, 0.871, 0.784)]
 const UNAFFORDABLE: Color = Color(0.7, 0.66, 0.66, 1.0)
 const BETTER_COLOR: Color = Color(0.55, 0.9, 0.4, 1.0)
 const WORSE_COLOR: Color = Color(1.0, 0.45, 0.4, 1.0)

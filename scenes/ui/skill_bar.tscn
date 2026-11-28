@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/skill_bar.gd" id="1_bar"]
 [ext_resource type="Theme" uid="uid://dfkxfcug6tuv3" path="res://resources/ui/wood_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/skill_slot.tscn" id="3_slot"]
-[ext_resource type="Texture2D" path="res://assets/packs/ninja_adventure/ui/button_pressed.png" id="4_pressed"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/theme/button_pressed.png" id="4_pressed"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_auto_on"]
 content_margin_left = 6.0

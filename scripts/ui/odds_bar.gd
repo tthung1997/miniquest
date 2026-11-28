@@ -10,8 +10,8 @@ const GAP: float = 4.0
 const DOT: float = 4.0
 ## Space between one legend entry and the next.
 const LEGEND_GAP: float = 8.0
-const TRACK_COLOR: Color = Color(0.08, 0.05, 0.03, 1.0)
-const TEXT_COLOR: Color = Color(0.9, 0.85, 0.75, 1.0)
+const TRACK_COLOR: Color = Color(0.094, 0.078, 0.145, 1.0)
+const TEXT_COLOR: Color = Color(0.941, 0.91, 0.847, 1.0)
 ## A segment is never thinner than this, so a tiny chance is still visible.
 const MIN_SEGMENT: float = 3.0
 

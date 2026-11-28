@@ -40,7 +40,7 @@ const FILLER_COUNT: int = 16
 const TESTER_GOLD: int = 20000
 const NO_PACKS: String = "No packs"
 const GUARANTEE_TEXT: String = "GUARANTEED %s!"
-const EMPTY_GEM: Color = Color(0.3, 0.25, 0.2, 1.0)
+const EMPTY_GEM: Color = Color(0.22, 0.25, 0.34, 1.0)
 
 ## One item cell, instanced for every item shown.
 @export var item_cell_scene: PackedScene

@@ -7,7 +7,7 @@ extends RefCounted
 ## shading survive and every pack gets its own chest from the one drawing.
 ## Textures are built once per colour and kept.
 
-const SHEET: Texture2D = preload("res://assets/packs/ninja_adventure/items/treasure_chest.png")
+const SHEET: Texture2D = preload("res://assets/sprites/ui/icons/treasure_chest.png")
 ## Side of one chest frame in the sheet: closed on the left, open on the right.
 const FRAME: int = 16
 ## How dark the ramp's low end is, and how far its high end is lightened

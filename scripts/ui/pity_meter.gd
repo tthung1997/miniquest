@@ -9,10 +9,10 @@ extends Control
 const HEIGHT: float = 14.0
 const BAR_HEIGHT: float = 6.0
 const STAR_SIZE: float = 6.0
-const TRACK_COLOR: Color = Color(0.08, 0.05, 0.03, 1.0)
-const FILL_COLOR: Color = Color(0.95, 0.62, 0.2, 1.0)
-const STAR_OFF: Color = Color(0.5, 0.4, 0.28, 1.0)
-const TEXT_COLOR: Color = Color(0.9, 0.85, 0.75, 1.0)
+const TRACK_COLOR: Color = Color(0.094, 0.078, 0.145, 1.0)
+const FILL_COLOR: Color = Color(0.784, 0.608, 0.294, 1.0)
+const STAR_OFF: Color = Color(0.32, 0.36, 0.48, 1.0)
+const TEXT_COLOR: Color = Color(0.941, 0.91, 0.847, 1.0)
 ## Radians a second of the ready pulse.
 const PULSE_SPEED: float = 8.0
 

@@ -6,13 +6,13 @@ extends Control
 ## Shows what it is told. `flash()` swaps the price for a word, such as SOLD,
 ## for a moment.
 
-const COIN: Texture2D = preload("res://assets/packs/ninja_adventure/items/gold_coin.png")
-const PAPER: Color = Color(0.93, 0.86, 0.68, 1.0)
-const EDGE: Color = Color(0.3, 0.18, 0.1, 1.0)
-const STRING_COLOR: Color = Color(0.3, 0.18, 0.1, 1.0)
-const INK: Color = Color(0.28, 0.16, 0.08, 1.0)
-const SHORT_INK: Color = Color(0.72, 0.15, 0.1, 1.0)
-const PAYS_INK: Color = Color(0.15, 0.45, 0.12, 1.0)
+const COIN: Texture2D = preload("res://assets/sprites/ui/icons/gold_coin.png")
+const PAPER: Color = Color(0.922, 0.886, 0.8, 1.0)
+const EDGE: Color = Color(0.094, 0.078, 0.145, 1.0)
+const STRING_COLOR: Color = Color(0.094, 0.078, 0.145, 1.0)
+const INK: Color = Color(0.118, 0.102, 0.165, 1.0)
+const SHORT_INK: Color = Color(0.722, 0.161, 0.216, 1.0)
+const PAYS_INK: Color = Color(0.18, 0.48, 0.28, 1.0)
 const COIN_SIZE: float = 9.0
 ## Height of the string above the tag.
 const STRING_HEIGHT: float = 4.0

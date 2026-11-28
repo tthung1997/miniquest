@@ -8,15 +8,15 @@ extends Button
 ## Shows what it is told and changes nothing.
 
 const PIP: Texture2D = preload("res://assets/sprites/ui/tier/pip.png")
-const COIN: Texture2D = preload("res://assets/packs/ninja_adventure/items/gold_coin.png")
+const COIN: Texture2D = preload("res://assets/sprites/ui/icons/gold_coin.png")
 const CHEST_SCALE: int = 3
 const PIP_SCALE: int = 2
 const COIN_SIZE: float = 12.0
 const PADDING: float = 6.0
 ## Seconds for one up-and-down of the bob.
 const BOB_SECONDS: float = 0.8
-const PICKED_COLOR: Color = Color(1.0, 0.678, 0.333, 1.0)
-const DIM_COLOR: Color = Color(0.9, 0.85, 0.75, 1.0)
+const PICKED_COLOR: Color = Color(0.91, 0.722, 0.353, 1.0)
+const DIM_COLOR: Color = Color(0.941, 0.91, 0.847, 1.0)
 
 var pack: PackData = null:
 	set(value):

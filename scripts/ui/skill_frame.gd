@@ -8,10 +8,10 @@ extends Control
 
 const ICON_SIZE: int = 16
 const CHAMFER: float = 2.0
-const FILL: Color = Color("2a1b14")
-const BORDER: Color = Color("ffad55")
-const BORDER_LOCKED: Color = Color("6e6357")
-const BORDER_SELECTED: Color = Color("fff3d6")
+const FILL: Color = Color("181c28")
+const BORDER: Color = Color("c89b4b")
+const BORDER_LOCKED: Color = Color("4c556e")
+const BORDER_SELECTED: Color = Color("fff0b3")
 const LOCKED_TINT: Color = Color(0.32, 0.32, 0.38, 1.0)
 const COOLDOWN_SHADE: Color = Color(0.0, 0.0, 0.0, 0.62)
 

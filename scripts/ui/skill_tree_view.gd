@@ -25,7 +25,7 @@ const FILL_ALPHA: float = 0.22
 const NAME_LIGHTEN: float = 0.4
 ## Pixels between the class name and the line under it.
 const LINE_GAP: float = 2.0
-const NEEDED_COLOR: Color = Color("ffad55")
+const NEEDED_COLOR: Color = Color("e8b85a")
 
 ## One SkillNode per skill.
 @export var node_scene: PackedScene

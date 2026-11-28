@@ -23,9 +23,9 @@ const LAND_SECONDS: float = 0.9
 const FLASH_SECONDS: float = 0.6
 ## How far an icon is dimmed while spinning, so it reads as a blur.
 const BLUR_ALPHA: float = 0.55
-const SOCKET_COLOR: Color = Color(0.13, 0.1, 0.08, 1.0)
-const SOCKET_EDGE: Color = Color(0.06, 0.04, 0.03, 1.0)
-const MARK_COLOR: Color = Color(1.0, 0.82, 0.35, 1.0)
+const SOCKET_COLOR: Color = Color(0.102, 0.118, 0.173, 1.0)
+const SOCKET_EDGE: Color = Color(0.094, 0.078, 0.145, 1.0)
+const MARK_COLOR: Color = Color(0.91, 0.769, 0.435, 1.0)
 const QUESTION_COLOR: Color = Color(1.0, 1.0, 1.0, 0.35)
 const SHADE_COLOR: Color = Color(0.0, 0.0, 0.0, 0.28)
 const FRAME_WIDTH: float = 2.0
