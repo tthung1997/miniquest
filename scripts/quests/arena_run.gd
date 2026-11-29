@@ -121,6 +121,7 @@ func _exit_tree() -> void:
 func show_hero(data: HeroData) -> void:
 	_hero_data = data
 	hero.apply(data)
+	_hud.show_class(ClassData.find(data.class_id))
 	_unlocked = data.unlocked_skills()
 	_permanent_levels = data.skill_levels()
 	var loadout: Array[HeldSkill] = []
@@ -144,6 +145,7 @@ func _start_standalone_run() -> void:
 	if _run_started:
 		return
 	# No saved hero to take skills from: play as a fresh Novice.
+	_hud.show_class(ClassData.find(HeroData.STARTING_CLASS))
 	_unlocked = SkillData.granted_by([HeroData.STARTING_CLASS])
 	var loadout: Array[HeldSkill] = []
 	var start: SkillData = SkillData.default_start(_unlocked)

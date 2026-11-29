@@ -20,9 +20,13 @@ const STOP_DISTANCE: float = 2.0
 const HIT_FLASH: Color = Color(3.0, 3.0, 3.0)
 const HIT_FLASH_TIME: float = 0.08
 const FADE_TIME: float = 0.25
-const WINDUP_TINT: Color = Color(1.0, 0.55, 0.3)
+## Subtle warm highlight paired with the ember outline shader during windup.
+const WINDUP_TINT: Color = Color(1.08, 0.96, 0.88)
+const CHARGE_OUTLINE_SHADER: Shader = preload("res://shaders/charge_outline.gdshader")
 const KNOCKBACK_TIME: float = 0.1
 const ELITE_KNOCKBACK_SCALE: float = 0.35
+const FLYING_SHADOW_OFFSET_Y: float = 4.0
+const FLYING_SHADOW_ALPHA: float = 0.65
 
 @export var data: EnemyData
 
@@ -44,7 +48,9 @@ var _flash: Tween = null
 var _charge_phase: ChargePhase = ChargePhase.CHASE
 var _charge_time_left: float = 0.0
 var _charge_direction: Vector2 = Vector2.ZERO
+var _charge_material: ShaderMaterial = null
 
+@onready var _shadow: Sprite2D = $Shadow
 @onready var _sprite: AnimatedSprite2D = $Sprite
 @onready var _body: CollisionShape2D = $Collision
 @onready var _contact: Area2D = $ContactArea
@@ -70,6 +76,10 @@ func _ready() -> void:
 	_sprite.sprite_frames = data.frames
 	_sprite.position.y = -first_frame.get_height() * 0.5
 	_sprite.play(&"walk")
+	_configure_shadow(first_frame)
+	if data.charge_speed > 0.0:
+		_charge_material = ShaderMaterial.new()
+		_charge_material.shader = CHARGE_OUTLINE_SHADER
 	_charge_time_left = data.charge_cooldown
 	if not is_equal_approx(data.body_scale, 1.0):
 		_body.scale = Vector2.ONE * data.body_scale
@@ -159,6 +169,7 @@ func _chase_or_charge(direction: Vector2, delta: float) -> Vector2:
 				_charge_time_left = data.charge_windup
 				_sprite.pause()
 				_sprite.self_modulate = WINDUP_TINT
+				_set_charge_outline(true)
 				return Vector2.ZERO
 		ChargePhase.WINDUP:
 			if not _can_charge(direction):
@@ -186,6 +197,7 @@ func _can_charge(direction: Vector2) -> bool:
 func _finish_charge() -> void:
 	if _charge_phase == ChargePhase.WINDUP:
 		_clear_windup()
+	_set_charge_outline(false)
 	_charge_phase = ChargePhase.CHASE
 	_charge_time_left = data.charge_cooldown
 
@@ -193,6 +205,21 @@ func _finish_charge() -> void:
 func _clear_windup() -> void:
 	_sprite.self_modulate = Color.WHITE
 	_sprite.play(&"walk")
+
+
+func _set_charge_outline(enabled: bool) -> void:
+	_sprite.material = _charge_material if enabled else null
+
+
+func _configure_shadow(first_frame: Texture2D) -> void:
+	if _shadow == null:
+		return
+	var frame_width: float = float(first_frame.get_width())
+	var scale_x: float = maxf(frame_width / 32.0, 1.0)
+	_shadow.scale = Vector2(scale_x, scale_x * 0.9)
+	if data.id == &"blue_bat":
+		_shadow.position.y = FLYING_SHADOW_OFFSET_Y
+		_shadow.modulate.a = FLYING_SHADOW_ALPHA
 
 
 func _hit_touching_target() -> void:
@@ -230,5 +257,9 @@ func _on_health_died() -> void:
 	if _flash != null:
 		_flash.kill()
 	var fade: Tween = create_tween()
+	fade.set_parallel(true)
 	fade.tween_property(_sprite, "modulate", Color(1.0, 1.0, 1.0, 0.0), FADE_TIME)
+	if _shadow != null:
+		fade.tween_property(_shadow, "modulate", Color(1.0, 1.0, 1.0, 0.0), FADE_TIME)
+	fade.set_parallel(false)
 	fade.tween_callback(queue_free)

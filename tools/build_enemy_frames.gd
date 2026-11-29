@@ -13,11 +13,11 @@ const WALK_CLIP: StringName = &"walk"
 const WALK_FPS: float = 6.0
 const OUTPUT_DIRECTORY: String = "res://resources/enemies"
 const MONSTERS: Dictionary[StringName, int] = {
-	&"bamboo": 32,
-	&"blue_bat": 32,
-	&"spider_red": 32,
-	&"panda": 44,
-	&"bear": 76,
+	&"bamboo": 48,
+	&"blue_bat": 44,
+	&"spider_red": 56,
+	&"panda": 64,
+	&"bear": 116,
 }
 
 

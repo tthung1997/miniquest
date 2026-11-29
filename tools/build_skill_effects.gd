@@ -14,32 +14,33 @@ extends SceneTree
 
 const DIRECTORY: String = "res://assets/sprites/effects/skills"
 
-const WHITE: Color = Color("f6f2ea")
-const SILVER: Color = Color("bfc5d0")
-const STEEL: Color = Color("7d8597")
-const RED: Color = Color("dc4a3d")
-const MAROON: Color = Color("8f2b33")
-const ORANGE: Color = Color("f28a30")
-const YELLOW: Color = Color("ffd34d")
-const GOLD: Color = Color("c9922b")
-const HOT: Color = Color("fff3b0")
-const BLUE: Color = Color("4f93e6")
-const NAVY: Color = Color("2d4f9c")
-const CYAN: Color = Color("86e3f2")
-const TEAL: Color = Color("3a9db8")
-const PURPLE: Color = Color("ab6fe6")
-const VIOLET: Color = Color("5f3b96")
-const DARK: Color = Color("2a1740")
-const PALE_PURPLE: Color = Color("e0c8ff")
-const GREEN: Color = Color("62d06d")
-const FOREST: Color = Color("2f8b4b")
-const PALE_GREEN: Color = Color("c6f7bd")
-const DUST: Color = Color("e3d2a0")
-const ROCK: Color = Color("5e3a22")
-const SOOT: Color = Color("4a3a3a")
+const WHITE: Color = Color("f0e8d8")
+const ICE_GLINT: Color = Color("d8f7ff")
+const SILVER: Color = Color("c4cddb")
+const STEEL: Color = Color("6c7a89")
+const RED: Color = Color("e64945")
+const MAROON: Color = Color("942636")
+const ORANGE: Color = Color("f59033")
+const YELLOW: Color = Color("f5d262")
+const GOLD: Color = Color("c49540")
+const HOT: Color = Color("fff5c2")
+const BLUE: Color = Color("4791eb")
+const NAVY: Color = Color("27498c")
+const CYAN: Color = Color("7cf0ff")
+const TEAL: Color = Color("2ca3c9")
+const PURPLE: Color = Color("b372f0")
+const VIOLET: Color = Color("5f3799")
+const DARK: Color = Color("181425")
+const PALE_PURPLE: Color = Color("e5d0ff")
+const GREEN: Color = Color("64d97c")
+const FOREST: Color = Color("2c7a4b")
+const PALE_GREEN: Color = Color("cef7c6")
+const DUST: Color = Color("d4c49a")
+const ROCK: Color = Color("4e5968")
+const SOOT: Color = Color("2a263a")
 
 ## Colours of a crescent, from its bright outer edge down to its tail.
-const SLASH_WHITE: Array[Color] = [WHITE, WHITE, SILVER, STEEL]
+const SLASH_WHITE: Array[Color] = [WHITE, ICE_GLINT, SILVER, STEEL]
 const SLASH_FIRE: Array[Color] = [HOT, YELLOW, ORANGE, RED]
 const SLASH_RED: Array[Color] = [HOT, ORANGE, RED, MAROON]
 const SLASH_ICE: Array[Color] = [WHITE, CYAN, BLUE, NAVY]

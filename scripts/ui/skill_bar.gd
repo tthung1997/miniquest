@@ -1,13 +1,9 @@
 class_name SkillBar
-extends HBoxContainer
-## The run's skill bar: the auto-cast switch, then one SkillSlot per skill the
-## hero carries in the order of the keys that cast them. Slots are rebuilt
-## whenever it is shown a new set. The switch only asks; whoever owns the skills
-## decides, and tells the bar the result with show_auto_cast().
-##
-## The switch's AUTO state has its own pressed style in the scene. The theme's
-## stretches the pack's top orange row into a fat band on a button this tall, so
-## the scene's holds three rows fixed at the top and bottom instead.
+extends PanelContainer
+## The run's skill bar dock: an ornate Slate & Brass frame holding the
+## auto-cast switch and one SkillSlot per skill the hero carries in key order.
+## Slots are rebuilt whenever it is shown a new set. The switch only asks;
+## whoever owns the skills decides, and tells the bar via show_auto_cast().
 
 ## The player pressed the auto-cast switch.
 signal auto_cast_toggle_requested
@@ -17,6 +13,7 @@ signal auto_cast_toggle_requested
 
 var _slots: Array[SkillSlot] = []
 
+@onready var _row: HBoxContainer = %Row
 @onready var _auto_button: Button = %AutoButton
 
 
@@ -26,7 +23,7 @@ func _ready() -> void:
 
 ## Show whether skills cast themselves.
 func show_auto_cast(enabled: bool) -> void:
-	_auto_button.text = "AUTO" if enabled else "MANUAL"
+	_auto_button.text = "AUTO" if enabled else "MAN"
 	_auto_button.set_pressed_no_signal(enabled)
 
 
@@ -45,6 +42,6 @@ func show_skills(skills: Array[HeldSkill]) -> void:
 			node.free()
 			return
 		var slot: SkillSlot = node
-		add_child(slot)
+		_row.add_child(slot)
 		slot.show_skill(skills[i], i + 1)
 		_slots.append(slot)

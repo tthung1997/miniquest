@@ -1,10 +1,7 @@
-## One-shot tool: draws the 16x16 skill icons and the generic upgrade icons.
-## Run with:
-##   & $env:GODOT --headless --path . --script res://tools/build_skill_icons.gd
-## Each icon is a few shapes in a small palette; a one-pixel dark outline is
-## added around whatever is drawn. Safe to re-run: it rewrites every icon, so
-## change the drawing here rather than the PNGs. Then re-run the import
-## (--headless --path . --import) so the engine picks the PNGs up.
+## One-shot fallback tool for `bag_icon.png` (and historical procedural icons).
+## NOTE: The 20 skill icons under assets/sprites/ui/skill_icons/ and 4 upgrade
+## icons under assets/sprites/ui/upgrade_icons/ are now custom Briarwood Ink &
+## Brass pixel art. Do not run this script unless intentionally replacing them.
 extends SceneTree
 
 const SKILL_DIRECTORY: String = "res://assets/sprites/ui/skill_icons"
@@ -12,26 +9,26 @@ const UPGRADE_DIRECTORY: String = "res://assets/sprites/ui/upgrade_icons"
 ## The hub's Inventory button icon goes here.
 const UI_DIRECTORY: String = "res://assets/sprites/ui"
 const SIZE: int = 16
-const OUTLINE: Color = Color("1b1220")
+const OUTLINE: Color = Color("181425")
 const PALETTE: Dictionary = {
-	"w": Color("f6f2ea"),
-	"g": Color("bfc5d0"),
-	"G": Color("7d8597"),
-	"r": Color("dc4a3d"),
-	"R": Color("8f2b33"),
-	"o": Color("f28a30"),
-	"y": Color("ffd34d"),
-	"Y": Color("c9922b"),
-	"b": Color("4f93e6"),
-	"B": Color("2d4f9c"),
-	"c": Color("86e3f2"),
-	"C": Color("3a9db8"),
-	"p": Color("ab6fe6"),
-	"P": Color("5f3b96"),
-	"n": Color("62d06d"),
-	"N": Color("2f8b4b"),
-	"t": Color("a06c3a"),
-	"T": Color("5e3a22"),
+	"w": Color("f0e8d8"),
+	"g": Color("c4cddb"),
+	"G": Color("6c7a89"),
+	"r": Color("e64945"),
+	"R": Color("942636"),
+	"o": Color("f59033"),
+	"y": Color("ebca75"),
+	"Y": Color("b88735"),
+	"b": Color("4791eb"),
+	"B": Color("27498c"),
+	"c": Color("7cf0ff"),
+	"C": Color("2ca3c9"),
+	"p": Color("b372f0"),
+	"P": Color("5f3799"),
+	"n": Color("64d97c"),
+	"N": Color("2c7a4b"),
+	"t": Color("9c6a3e"),
+	"T": Color("573824"),
 }
 
 var _image: Image = null
