@@ -851,11 +851,13 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   `assets/sprites/ui/theme/`, `assets/sprites/ui/icons/`,
   `assets/sprites/accessories/`, `assets/sprites/ui/`, and
   `assets/sprites/props/` (with `.ase` sources beside backdrops and the stone
-  dais). Backdrops (`title_backdrop`, `hub_backdrop`, `gacha_backdrop`,
-  `hub_alcove`, `store_fitting_room`) are authored at native 1× `640×360` pixel
-  density, with the Title Screen pairing the twilight Briarwood archway clearing
-  backdrop with a brass-accented `MINIQUEST` lockup and Slate & Brass `START`
-  button. `resources/ui/wood_theme.tres` carries the Slate & Brass theme
+  dais).   Backdrops (`title_backdrop`, `character_select_backdrop`, `hub_backdrop`,
+  `gacha_backdrop`, `hub_alcove`, `store_fitting_room`) are authored at native
+  1× `640×360` pixel density, with the Title Screen pairing the twilight
+  Briarwood archway clearing backdrop with a brass-accented `MINIQUEST` lockup
+  and Slate & Brass `START` button, and Character Select framing its three
+  uniform-width hero cards against a symmetrical lantern-lit Briarwood stone
+  gate backdrop. `resources/ui/wood_theme.tres` carries the Slate & Brass theme
   (preserving its resource UID across scenes).
 - Pack: **Ninja Adventure by Pixel-Boy** — CC0 (commercial use allowed,
   attribution appreciated not required). All pack sprites, UI textures, tiles,

@@ -48,6 +48,11 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Margin/Layout"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.976, 0.875, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.094, 0.078, 0.145, 1)
+theme_override_colors/font_shadow_color = Color(0.094, 0.078, 0.145, 0.9)
+theme_override_constants/outline_size = 4
+theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 16
 text = "CHOOSE YOUR HERO"
 horizontal_alignment = 1
