@@ -804,21 +804,30 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   pixels redrawn over the grip), and three-frame `*_attack.png` animations
   aligned via `PaperDoll.hand_offsets` and per-family `release_point`s so 1px
   rarity outlines and attack effects stay clean and unclipped.
-- **Briarwood is the visual treatment for Meadow.** Its 32px tiles use muted
-  moss and packed earth behind the hero, with a winding trail and a ruined gate
-  along the northern edge. The gate and ground detail are decorative; the
-  existing arena bounds and quest roster are unchanged.
-- **The Meadow roster is custom.** Layered LibreSprite files and right-facing
-  walk strips live in `assets/sprites/enemies/`. Each strip has four square
-  frames registered to bottom center: 32px for Bamboo, Blue Bat, and Red Spider,
-  44px for Panda, and 76px for Elder Bear. The terrain atlases live in
-  `assets/sprites/arena/briarwood/`.
+- **Briarwood is the visual treatment for Meadow.** Its 32px tiles
+  (`assets/sprites/arena/briarwood/{ground,decor,canopy}.png` + `.ase`) use
+  calm, desaturated twilight moss-green grass and seamless muted packed-earth
+  winding trail strips behind the hero, weathered blue-slate pebbles, mossy
+  boulders, ferns, and fallen briar leaves for non-colliding floor decor,
+  layered deep-spruce pine trees with `#181425` ink-plum outlines around the
+  border, and a weathered blue-slate mossy ruined stone archway along the
+  northern edge. The gate and ground detail are decorative; the existing arena
+  bounds and quest roster are unchanged.
+- **The Meadow bestiary is custom Briarwood Ink & Brass pixel art.** Layered
+  LibreSprite files and right-facing 4-frame walk strips live in
+  `assets/sprites/enemies/`, preserving all five internal enemy IDs and native
+  square frame sizes registered to bottom center with crisp 1px `#181425`
+  ink-plum outlines and shared bark, weathered slate, and olive-moss palettes:
+  32px for `bamboo` (Briar Sproutling), `blue_bat` (Lantern Glow-Moth), and
+  `spider_red` (Moss Briar Spider), 44px for `panda` (Moss Bramble Brute), and
+  76px for `bear` (Antlered Elder Timber-Bear, authored clean without a baked
+  flame halo so `Enemy.WINDUP_TINT` telegraphs its charge cleanly).
 - **Briarwood Ink & Brass is the unified art direction** across UI, icons,
-  props, backdrops, hero, equipment, and the Meadow arena: a shared 1px deep
-  ink-plum outline (`#181425`), hammered blue-slate surfaces (`#131726`–`#222940`),
-  tarnished antique-brass corner brackets and trim (`#5e4320`–`#ebca75`), and
-  warm parchment text (`#f0e8d8`), reserving peak saturation for rarity frames,
-  gold, HP/danger bars, and skill VFX.
+  props, backdrops, hero, equipment, bestiary, VFX, and the Meadow arena: a
+  shared 1px deep ink-plum outline (`#181425`), hammered blue-slate surfaces
+  (`#131726`–`#222940`), tarnished antique-brass corner brackets and trim
+  (`#5e4320`–`#ebca75`), and warm parchment text (`#f0e8d8`), reserving peak
+  saturation for rarity frames, gold, HP/danger bars, and combat/skill VFX.
 - **UI, icons, accessories, dais, and backdrops are custom**, stored under
   `assets/sprites/ui/theme/`, `assets/sprites/ui/icons/`,
   `assets/sprites/accessories/`, `assets/sprites/ui/`, and
@@ -837,10 +846,14 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   fur trim, winged accents, and Briarwood palette. Each pair's `.ase` and
   `16×16` icon sit beside its sheets under
   `assets/sprites/chibi/equipment/boots/`.
-- **Weapon attack effects are custom too**: the sword's slash crescent, the
-  crossbow bolt, the magic bolt and its burst, in the weapons' own palettes, with `.ase` sources
-  in `assets/sprites/effects/`. They are drawn at the hero's pixel density, which
-  pack effects are not.
+- **Weapon attack effects and skill VFX/icons are unified under Briarwood Ink &
+  Brass**: `assets/sprites/effects/` holds the razor-bright electric-cyan/white
+  `sword_slash`, steel-and-brass `crossbow_bolt`, luminous cyan-sapphire
+  `magic_bolt` and `magic_burst`, and cool dark-indigo `hero_shadow` (all with
+  synced `.ase` sources) at the hero's pixel density. `tools/build_skill_icons.gd`
+  and `tools/build_skill_effects.gd` share the `#181425` ink-plum outline/darks
+  and harmonized Briarwood jewel-tone palette across all 20 skill icons, 4
+  upgrade icons, `bag_icon.png`, and 32 skill effect sheets (`.png` + `.ase`).
 - **Class icons are custom 16×16 Briarwood Ink & Brass pixel art**, one per
   class, in `assets/sprites/ui/class_icons/<class>.png` with `.ase` sources
   beside them and `#181425` ink-plum outlines. Each is set as `ClassData.icon`
