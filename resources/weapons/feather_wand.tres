@@ -22,5 +22,5 @@ scaling = Dictionary[StringName, float]({
 attack_interval = 0.9
 attack_range = 160.0
 release_frame = 1
-release_point = Vector2(7, -11)
+release_point = Vector2(20, -21)
 projectile = ExtResource("4_projectile")
