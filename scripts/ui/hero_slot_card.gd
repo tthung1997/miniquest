@@ -20,6 +20,7 @@ const DOLL_FEET_MARGIN: float = 18.0
 @onready var _doll_anchor: Node2D = %DollAnchor
 @onready var _doll: PaperDoll = %PaperDoll
 @onready var _name_label: Label = %NameLabel
+@onready var _level_label: Label = %LevelLabel
 @onready var _info_tag: ClassTag = %InfoTag
 @onready var _play_button: Button = %PlayButton
 @onready var _delete_button: Button = %DeleteButton
@@ -43,8 +44,10 @@ func show_hero(hero: HeroData) -> void:
 	)
 	_name_label.text = hero.hero_name
 	var has_points: bool = hero.unspent_points > 0 or hero.unspent_skill_points > 0
-	var info: String = "Lv %d  %s" % [hero.level, class_name_text]
-	_info_tag.show_text(info + "  !" if has_points else info, hero_class)
+	_level_label.text = "Lv %d  !" % hero.level if has_points else "Lv %d" % hero.level
+	_level_label.theme_type_variation = &"AccentLabel" if has_points else &"MutedLabel"
+	_info_tag.show_text(class_name_text, hero_class)
+	AttentionPulse.set_active(_level_label, has_points)
 	AttentionPulse.set_active(_info_tag, has_points)
 	_doll.wear_armour(hero.armour)
 	_doll.wear_boots(hero.boots)
@@ -54,14 +57,20 @@ func show_hero(hero: HeroData) -> void:
 
 func show_empty() -> void:
 	_name_label.text = "Empty slot"
+	_level_label.text = ""
+	_level_label.theme_type_variation = &"MutedLabel"
 	_info_tag.show_text("Slot %d" % (slot + 1))
+	AttentionPulse.set_active(_level_label, false)
 	AttentionPulse.set_active(_info_tag, false)
 	_show_state(false, false, true)
 
 
 func show_unreadable() -> void:
 	_name_label.text = "Unreadable"
+	_level_label.text = ""
+	_level_label.theme_type_variation = &"MutedLabel"
 	_info_tag.show_text("Save can't be read")
+	AttentionPulse.set_active(_level_label, false)
 	AttentionPulse.set_active(_info_tag, false)
 	_show_state(false, true, false)
 

@@ -18,12 +18,6 @@ const FRAME_GROW: float = 3.0
 		badge_style = value
 		if is_node_ready():
 			_badge.style = value
-## Font size for the tag's text and action cue.
-@export_range(8, 32) var font_size: int = 16:
-	set(value):
-		font_size = value
-		if is_node_ready():
-			_apply_font_size()
 
 var _actionable: bool = false
 var _action_ready: bool = false
@@ -36,7 +30,6 @@ var _hovered: bool = false
 
 func _ready() -> void:
 	_badge.style = badge_style
-	_apply_font_size()
 	mouse_entered.connect(_on_hover_changed.bind(true))
 	mouse_exited.connect(_on_hover_changed.bind(false))
 	_refresh_action()
@@ -101,11 +94,6 @@ func _refresh_action() -> void:
 	if not _actionable:
 		_hovered = false
 	queue_redraw()
-
-
-func _apply_font_size() -> void:
-	_label.add_theme_font_size_override(&"font_size", font_size)
-	_cue.add_theme_font_size_override(&"font_size", font_size)
 
 
 func _on_hover_changed(hovered: bool) -> void:
