@@ -10,7 +10,7 @@ blend_mode = 1
 script = ExtResource("1_doll")
 hand_offsets = Dictionary[StringName, PackedVector2Array]({
 &"idle": PackedVector2Array(0, 0),
-&"walk": PackedVector2Array(-2, -1, -3, 1, -1, -1, -3, 1)
+&"walk": PackedVector2Array(1, -1, -1, 1, 1, -1, 0, 1)
 })
 
 [node name="Aura" type="Sprite2D" parent="."]
