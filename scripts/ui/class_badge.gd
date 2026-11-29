@@ -15,10 +15,10 @@ const PLATES: Array[Texture2D] = [
 	preload("res://assets/sprites/ui/tier/plate_gold.png"),
 ]
 const PIP: Texture2D = preload("res://assets/sprites/ui/tier/pip.png")
-const ICON_SIZE: int = 16
+const ICON_SIZE: int = 32
 ## Frame width around the icon in a plate.
 const PLATE_BORDER: int = 2
-const PIP_SIZE: int = 5
+const PIP_SIZE: int = 6
 ## Gap between the icon and its gems.
 const PIP_GAP: int = 1
 

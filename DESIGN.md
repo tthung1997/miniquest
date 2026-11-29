@@ -804,13 +804,15 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   fist pixels redrawn over the grip), and three-frame `*_attack.png` animations
   aligned via `PaperDoll.hand_offsets` and per-family `release_point`s so 1px
   rarity outlines and attack effects stay clean and unclipped.
-- **Boots (13 templates), Accessories (9), Skill Icons (20), Upgrade Icons (4),
-  and Empty Slot Placeholders (4)** are authored as crisp quantized native
-  `32×32` pixel art (`EquipmentItem.ICON_SIZE = Vector2i(32, 32)`,
-  `SkillFrame.ICON_SIZE = 32`, `ItemIcon.icon_scale = 1`, `Pickup.ITEM_SCALE = 1.0`)
-  with strict color ramps and 1px `#181425` ink-plum outlines so inventory
-  cells, Store shelves, Gacha reels, skill bars, and level-up cards render
-  razor-sharp without low-res upscaling blur.
+- **Boots (13 templates), Accessories (9), Class Icons (10, with 36×36 tier
+  plates and 6×6 pips), Skill Icons (20), Upgrade Icons (4), and Empty Slot
+  Placeholders (4)** are authored as crisp quantized native `32×32` pixel art
+  (`EquipmentItem.ICON_SIZE = Vector2i(32, 32)`, `SkillFrame.ICON_SIZE = 32`,
+  `ClassBadge.ICON_SIZE = 32`, `ItemIcon.icon_scale = 1`,
+  `Pickup.ITEM_SCALE = 1.0`) with strict color ramps and 1px `#181425` ink-plum
+  outlines so inventory cells, Store shelves, Gacha reels, Hero Select cards,
+  Class Advancement cards, skill bars, and level-up cards render razor-sharp
+  without low-res upscaling blur.
 - **Briarwood is the visual treatment for Meadow.** Its 32px tiles
   (`assets/sprites/arena/briarwood/{ground,decor,canopy}.png` + `.ase`) feature
   dense, seamless tufted twilight meadow grass with darker shaded forest-floor
