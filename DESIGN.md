@@ -764,9 +764,11 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
 `SpriteFrames`.
 
 **Consequences:**
-- The body is ~48px tall on its 64×64 frame. It is shown at 1× in the arena and
-  at **integer scale** in the hub. Pixel art scaled by whole numbers stays crisp;
-  it cannot be scaled down, so the hero's size is fixed.
+- The body is a compact, heroic **2.5-head pixel adventurer** (~44px tall on its
+  64×64 frame, head rows 13–27, feet grounded at row 56 so `PaperDoll` offset
+  `Vector2(0, -24)` stands squarely on the mossy `hero_dais`). It is shown at 1×
+  in the arena and at **integer scale** in the hub. Pixel art scaled by whole
+  numbers stays crisp; it cannot be scaled down, so the hero's size is fixed.
 - **One body type.** Hair and colour provide variety. Every additional body
   doubles the wardrobe cost permanently.
 - **All classes share one silhouette.** Classes differ by colour, headgear, hair
@@ -774,16 +776,34 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
 - Every layer must share an identical canvas and registration point. This is a
   discipline problem, not a difficulty one, and it is what actually breaks
   projects.
-- Empty slots need defaults (bare arms, plain tunic).
+- Empty slots need defaults (bare arms, plain slate-linen tunic and dark
+  trousers, ankle boots).
 - **The hero sets the pixel density.** Briarwood terrain and monsters are drawn
   at 1×, with each monster's size drawn directly into its frame.
 
 ### 9.3 Art sourcing
 
-- **Hero and all equipment: custom**, drawn to fit this body. Ninja Adventure's
-  16×16 characters are flat single sprites with no layers; LPC's layered wardrobe
-  is built for a different body and frame layout. This was accepted as a
-  deliberate commitment.
+- **Hero and all equipment: custom**, unified under **Briarwood Ink & Brass**
+  with a universal 1px deep ink-plum outline (`#181425`) and rich multi-tone
+  shading ramps. The base hero (`assets/sprites/chibi/body_idle.png`,
+  `body_walk.png`, `body.ase`) is a 2.5-head side-profile adventurer with locked
+  head stability across idle and all four walk frames so hats never jitter.
+- **Armour wardrobe (30 hats, 31 shirts, 31 pants)** preserves every existing
+  piece ID across `novice`, `mage`, `ranger`, and `warrior`:
+  - All 30 class hats (10 Mage, 10 Ranger, 10 Warrior) are bespoke pixel-art
+    headgear anchored to the 2.5-head rig's head bounds and reused across idle
+    and walk, with `16×16` top-zone (rows 0–5) inventory icons.
+  - All 31 shirts and 31 pants are traced cleanly from the base hero's exact
+    per-frame torso and leg masks so garments never drift or clip during stride,
+    with class details (pauldrons, tabards, arcane stoles, ranger baldrics,
+    belts and brass buckles) and zone-aligned `16×16` icons (shirt rows 5–11,
+    pants rows 11–15).
+- **Weapons (30 templates: 10 Swords, 10 Crossbows, 10 Wands)** are custom
+  Briarwood Ink & Brass pixel art with crisp `16×16` inventory icons, in-hand
+  idle and walk sprites anchored to the hero's forward fist (with body fist
+  pixels redrawn over the grip), and three-frame `*_attack.png` animations
+  aligned via `PaperDoll.hand_offsets` and per-family `release_point`s so 1px
+  rarity outlines and attack effects stay clean and unclipped.
 - **Briarwood is the visual treatment for Meadow.** Its 32px tiles use muted
   moss and packed earth behind the hero, with a winding trail and a ruined gate
   along the northern edge. The gate and ground detail are decorative; the
@@ -794,10 +814,10 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   44px for Panda, and 76px for Elder Bear. The terrain atlases live in
   `assets/sprites/arena/briarwood/`.
 - **Briarwood Ink & Brass is the unified art direction** across UI, icons,
-  props, backdrops, and the Meadow arena: a shared 1px deep ink-plum outline
-  (`#181425`), hammered blue-slate surfaces (`#131726`–`#222940`), tarnished
-  antique-brass corner brackets and trim (`#5e4320`–`#ebca75`), and warm
-  parchment text (`#f0e8d8`), reserving peak saturation for rarity frames,
+  props, backdrops, hero, equipment, and the Meadow arena: a shared 1px deep
+  ink-plum outline (`#181425`), hammered blue-slate surfaces (`#131726`–`#222940`),
+  tarnished antique-brass corner brackets and trim (`#5e4320`–`#ebca75`), and
+  warm parchment text (`#f0e8d8`), reserving peak saturation for rarity frames,
   gold, HP/danger bars, and skill VFX.
 - **UI, icons, accessories, dais, and backdrops are custom**, stored under
   `assets/sprites/ui/theme/`, `assets/sprites/ui/icons/`,
@@ -812,36 +832,28 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   and monster sheets have been replaced with custom art; only
   `assets/packs/ninja_adventure/ui/NormalFont.ttf` and `LICENSE.txt` remain.
 - **Boots art is custom and traced from the body.** Each of the 13 pairs is
-  drawn over the body's own leg pixels on every frame, so it cannot drift from
-  the walk, then differs by height, toe, cuff, trim and palette. Each pair's
-  `.ase` and 16×16 icon sit beside its sheets under
-  `assets/sprites/chibi/equipment/boots/`. The body's legs are only about six
-  rows tall and the pants cover most of them, so boots are small; the shape and
-  colour carry the difference.
+  traced from the new 2.5-head hero's lower-leg and foot masks on every frame,
+  so it cannot drift from the walk, then differs by cuffs, straps, plate shine,
+  fur trim, winged accents, and Briarwood palette. Each pair's `.ase` and
+  `16×16` icon sit beside its sheets under
+  `assets/sprites/chibi/equipment/boots/`.
 - **Weapon attack effects are custom too**: the sword's slash crescent, the
   crossbow bolt, the magic bolt and its burst, in the weapons' own palettes, with `.ase` sources
   in `assets/sprites/effects/`. They are drawn at the hero's pixel density, which
   pack effects are not.
-- **The wand starts from the pack.** Its 16×16 icon is the pack's own
-  MagicWand with two shaft
-  rows removed to fit. The in-hand art is redrawn at the hero's pixel density
-  from the pack weapon at 2×, keeping its palette but using the hero's warm
-  outline. The pack's 16×16-scale art at 2× would have pixels twice the size of
-  the hero's. The greatsword and crossbow are custom throughout, icons
-  included: the greatsword in the palette of the pack's Sword2 it grew from,
-  and the crossbow in that of the pack Bow it replaced, as the pack has none.
-- **Class icons are custom 16×16 LibreSprite art**, one per class, in
-  `assets/sprites/ui/class_icons/<class>.png` with `.ase` sources beside them,
-  in the pack's palette with the items' dark-brown outline. Each is set as
-  `ClassData.icon` and shown on the hub nameplate, the hero slot cards and the
-  advance dialog. Sword-like classes are told apart by silhouette: Spellblade
-  has sparks and a purple grip, Duelist a thin rapier with a red guard, and
+- **Class icons are custom 16×16 Briarwood Ink & Brass pixel art**, one per
+  class, in `assets/sprites/ui/class_icons/<class>.png` with `.ase` sources
+  beside them and `#181425` ink-plum outlines. Each is set as `ClassData.icon`
+  and shown on the hub nameplate, the hero slot cards, and the advance dialog.
+  Sword-like classes are told apart by silhouette: Spellblade has arcane sparks
+  and a purple grip, Duelist a thin rapier with a red-and-gold swept guard, and
   Assassin crossed daggers.
-- **Tier is marked on the icon** by a `ClassBadge`: a bronze, silver or gold
-  plate around it (tier 0, 1, 2) on the hub and the advance dialog, or the bare
-  icon with a gem per tier under it on the hero slot cards, where a plate would
-  crowd the card. Plate and gem art is in `assets/sprites/ui/tier/`. A tier past
-  the art shows as gold until it gets its own plate.
+- **Tier is marked on the icon** by a `ClassBadge`: a bronze, silver, or gold
+  beveled Slate & Brass plate around it (tier 0, 1, 2) on the hub and the
+  advance dialog, or the bare icon with a faceted brass gem pip per tier under
+  it on the hero slot cards, where a plate would crowd the card. Plate and gem
+  art is in `assets/sprites/ui/tier/` (with `.ase` sources and `#181425`
+  outlines). A tier past the art shows as gold until it gets its own plate.
 - Code can proceed immediately with placeholder layers. The architecture is
   what matters; art drops in later without code changes.
 
