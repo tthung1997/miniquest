@@ -3,8 +3,8 @@
 [ext_resource type="Script" path="res://scripts/ui/gacha.gd" id="1_gacha"]
 [ext_resource type="Theme" path="res://resources/ui/wood_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/item_cell.tscn" id="3_cell"]
-[ext_resource type="Texture2D" path="res://assets/packs/ninja_adventure/items/gold_coin.png" id="4_coin"]
-[ext_resource type="Texture2D" path="res://assets/packs/ninja_adventure/ui/arrow_left.png" id="5_arrow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icons/gold_coin.png" id="4_coin"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/theme/arrow_left.png" id="5_arrow"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/bag_icon.png" id="6_bag"]
 [ext_resource type="Script" path="res://scripts/ui/marquee_frame.gd" id="7_marquee"]
 [ext_resource type="Script" path="res://scripts/ui/odds_bar.gd" id="8_odds"]
@@ -391,7 +391,7 @@ custom_minimum_size = Vector2(10, 10)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.3, 0.25, 0.2, 1)
+color = Color(0.22, 0.25, 0.34, 1)
 
 [node name="Arrow" type="TextureRect" parent="Margin/Column/ForgeView/AnvilPanel/Interior/Content/UpgradeRow"]
 custom_minimum_size = Vector2(12, 12)
@@ -408,7 +408,7 @@ custom_minimum_size = Vector2(10, 10)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(0.3, 0.25, 0.2, 1)
+color = Color(0.22, 0.25, 0.34, 1)
 
 [node name="ForgeHint" type="Label" parent="Margin/Column/ForgeView/AnvilPanel/Interior/Content/UpgradeRow"]
 unique_name_in_owner = true

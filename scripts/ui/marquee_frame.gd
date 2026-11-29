@@ -13,9 +13,9 @@ const SPACING: float = 10.0
 const BULB: float = 4.0
 ## Distance from this control's edge to the middle of the bulbs.
 const INSET: float = 4.0
-const OFF_COLOR: Color = Color(0.35, 0.22, 0.12, 1.0)
-const ON_COLOR: Color = Color(1.0, 0.85, 0.4, 1.0)
-const EDGE_COLOR: Color = Color(0.1, 0.06, 0.03, 1.0)
+const OFF_COLOR: Color = Color(0.22, 0.25, 0.34, 1.0)
+const ON_COLOR: Color = Color(0.95, 0.8, 0.43, 1.0)
+const EDGE_COLOR: Color = Color(0.094, 0.078, 0.145, 1.0)
 ## Bulbs a second that the chase moves, per mode.
 const CHASE_SPEEDS: Dictionary[Mode, float] = {
 	Mode.IDLE: 3.0, Mode.SPINNING: 14.0, Mode.CELEBRATING: 6.0

@@ -7,13 +7,15 @@ extends RefCounted
 ## shading survive and every pack gets its own chest from the one drawing.
 ## Textures are built once per colour and kept.
 
-const SHEET: Texture2D = preload("res://assets/packs/ninja_adventure/items/treasure_chest.png")
+const SHEET: Texture2D = preload("res://assets/sprites/ui/icons/treasure_chest.png")
 ## Side of one chest frame in the sheet: closed on the left, open on the right.
-const FRAME: int = 16
+const FRAME: int = 32
+## Universal ink-plum outline preserved for very dark border pixels.
+const INK: Color = Color("181425")
 ## How dark the ramp's low end is, and how far its high end is lightened
 ## towards white, as fractions.
-const SHADOW: float = 0.3
-const HIGHLIGHT: float = 0.55
+const SHADOW: float = 0.28
+const HIGHLIGHT: float = 0.6
 
 static var _cache: Dictionary[String, Texture2D] = {}
 
@@ -36,7 +38,8 @@ static func texture(tint: Color, open: bool) -> Texture2D:
 				continue
 			var level: float = pixel.get_luminance()
 			var ramped: Color = (
-				dark.lerp(tint, level * 2.0) if level < 0.5
+				INK if level < 0.08
+				else dark.lerp(tint, level * 2.0) if level < 0.5
 				else tint.lerp(light, (level - 0.5) * 2.0)
 			)
 			ramped.a = pixel.a

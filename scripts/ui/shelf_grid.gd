@@ -7,9 +7,9 @@ extends GridContainer
 ## drawn behind the entries, so they stand in front of it.
 
 const PLANK_HEIGHT: float = 6.0
-const PLANK_TOP: Color = Color(0.68, 0.48, 0.3, 1.0)
-const PLANK_BODY: Color = Color(0.47, 0.31, 0.19, 1.0)
-const PLANK_SHADOW: Color = Color(0.22, 0.14, 0.09, 1.0)
+const PLANK_TOP: Color = Color(0.32, 0.28, 0.31, 1.0)
+const PLANK_BODY: Color = Color(0.21, 0.18, 0.22, 1.0)
+const PLANK_SHADOW: Color = Color(0.094, 0.078, 0.145, 1.0)
 
 
 func _init() -> void:
