@@ -3,7 +3,7 @@ extends Control
 ## A thin rule with a small diamond in the middle, to set a card's title apart
 ## from its text. Drawn in the theme's accent colour.
 
-const COLOR: Color = Color(1.0, 0.678, 0.333, 0.8)
+const COLOR: Color = Color(0.788, 0.612, 0.298, 0.85)
 const DIAMOND: float = 3.0
 const GAP: float = 6.0
 

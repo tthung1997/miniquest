@@ -12,8 +12,8 @@ const SCALLOP_INSETS: Array[int] = [0, 0, 1, 2, 4]
 const TRIM_HEIGHT: float = 2.0
 const SHADOW: Color = Color(0.0, 0.0, 0.0, 0.25)
 
-var _first: Color = Color(0.78, 0.22, 0.18, 1.0)
-var _second: Color = Color(0.95, 0.9, 0.78, 1.0)
+var _first: Color = Color(0.549, 0.176, 0.208, 1.0)
+var _second: Color = Color(0.902, 0.871, 0.784, 1.0)
 
 
 func _init() -> void:

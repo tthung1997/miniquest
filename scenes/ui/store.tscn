@@ -4,8 +4,8 @@
 [ext_resource type="Theme" path="res://resources/ui/wood_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://scenes/paper_doll.tscn" id="3_doll"]
 [ext_resource type="PackedScene" path="res://scenes/ui/item_cell.tscn" id="4_cell"]
-[ext_resource type="Texture2D" path="res://assets/packs/ninja_adventure/items/gold_coin.png" id="5_coin"]
-[ext_resource type="Texture2D" path="res://assets/packs/ninja_adventure/ui/arrow_left.png" id="6_arrow"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/icons/gold_coin.png" id="5_coin"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/theme/arrow_left.png" id="6_arrow"]
 [ext_resource type="Texture2D" path="res://assets/sprites/effects/hero_shadow.png" id="7_shadow"]
 [ext_resource type="Texture2D" path="res://assets/sprites/props/hero_dais.png" id="8_dais"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/bag_icon.png" id="9_bag"]
@@ -194,7 +194,7 @@ stretch_mode = 6
 unique_name_in_owner = true
 
 [node name="Dais" type="Sprite2D" parent="Margin/Column/Main/PreviewPanel/Interior/Content/Stage/DollAnchor"]
-position = Vector2(2, 3)
+position = Vector2(0, 3)
 texture = ExtResource("8_dais")
 
 [node name="Shadow" type="Sprite2D" parent="Margin/Column/Main/PreviewPanel/Interior/Content/Stage/DollAnchor"]

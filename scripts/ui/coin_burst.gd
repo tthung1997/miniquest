@@ -8,7 +8,7 @@ extends Control
 
 signal finished
 
-const COIN: Texture2D = preload("res://assets/packs/ninja_adventure/items/gold_coin.png")
+const COIN: Texture2D = preload("res://assets/sprites/ui/icons/gold_coin.png")
 const COIN_SIZE: float = 10.0
 ## Seconds one coin takes to fly, and between one leaving and the next.
 const FLIGHT_SECONDS: float = 0.55

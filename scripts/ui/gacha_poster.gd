@@ -8,10 +8,10 @@ extends Button
 
 const SPARK_COUNT: int = 5
 const TWINKLE_SECONDS: float = 1.6
-const GOLD: Color = Color(1.0, 0.78, 0.25, 1.0)
-const TITLE_COLOR: Color = Color(1.0, 0.678, 0.333, 1.0)
-const TEXT_COLOR: Color = Color(0.9, 0.85, 0.75, 1.0)
-const CHEST_SCALE: int = 2
+const GOLD: Color = Color(0.922, 0.792, 0.459, 1.0)
+const TITLE_COLOR: Color = Color(0.922, 0.792, 0.459, 1.0)
+const TEXT_COLOR: Color = Color(0.941, 0.91, 0.847, 1.0)
+const CHEST_SCALE: int = 1
 const PADDING: float = 6.0
 
 var _seconds: float = 0.0

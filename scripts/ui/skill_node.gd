@@ -19,8 +19,8 @@ enum State {
 	LOCKED,
 }
 
-const FOCUS_COLOR: Color = Color("fff3d6")
-const CAN_TRAIN_COLOR: Color = Color("ffad55")
+const FOCUS_COLOR: Color = Color("fff2bd")
+const CAN_TRAIN_COLOR: Color = Color("ebca75")
 
 var skill: SkillData = null
 

@@ -9,7 +9,7 @@ extends Area2D
 
 enum Kind { GOLD, ITEM }
 
-const COIN_SCALE: float = 2.0
+const COIN_SCALE: float = 1.0
 const ITEM_SCALE: float = 2.0
 const BOB_HEIGHT: float = 2.0
 const BOB_SPEED: float = 4.0
