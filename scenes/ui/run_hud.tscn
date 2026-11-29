@@ -4,7 +4,19 @@
 [ext_resource type="Theme" uid="uid://dfkxfcug6tuv3" path="res://resources/ui/wood_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/icons/gold_coin.png" id="3_coin"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/bag_icon.png" id="4_bag"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ui/class_icons/novice.png" id="5_class"]
+[ext_resource type="PackedScene" path="res://scenes/paper_doll.tscn" id="5_doll"]
+
+[sub_resource type="StyleBoxFlat" id="PortraitFrame"]
+content_margin_left = 2.0
+content_margin_top = 2.0
+content_margin_right = 2.0
+content_margin_bottom = 2.0
+bg_color = Color(0.075, 0.098, 0.165, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.788, 0.612, 0.298, 1)
 
 [sub_resource type="StyleBoxFlat" id="BarBack"]
 bg_color = Color(0.067, 0.078, 0.125, 0.96)
@@ -42,8 +54,8 @@ script = ExtResource("1_hud")
 layout_mode = 0
 offset_left = 6.0
 offset_top = 6.0
-offset_right = 186.0
-offset_bottom = 48.0
+offset_right = 196.0
+offset_bottom = 56.0
 mouse_filter = 2
 
 [node name="Row" type="HBoxContainer" parent="Vitals"]
@@ -51,29 +63,40 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="ClassSocket" type="PanelContainer" parent="Vitals/Row"]
-custom_minimum_size = Vector2(28, 28)
+[node name="PortraitSocket" type="PanelContainer" parent="Vitals/Row"]
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
-theme_type_variation = &"Socket"
+theme_override_styles/panel = SubResource("PortraitFrame")
 
-[node name="ClassIcon" type="TextureRect" parent="Vitals/Row/ClassSocket"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(16, 16)
+[node name="PortraitClip" type="Control" parent="Vitals/Row/PortraitSocket"]
+clip_contents = true
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
 mouse_filter = 2
-texture = ExtResource("5_class")
-stretch_mode = 3
+
+[node name="PortraitBackdrop" type="ColorRect" parent="Vitals/Row/PortraitSocket/PortraitClip"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.086, 0.114, 0.192, 1)
+
+[node name="PortraitDoll" parent="Vitals/Row/PortraitSocket/PortraitClip" instance=ExtResource("5_doll")]
+unique_name_in_owner = true
+position = Vector2(16, 52)
 
 [node name="Column" type="VBoxContainer" parent="Vitals/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 3
 
 [node name="HeaderRow" type="HBoxContainer" parent="Vitals/Row/Column"]
 layout_mode = 2
@@ -100,7 +123,7 @@ horizontal_alignment = 2
 
 [node name="HealthBar" type="ProgressBar" parent="Vitals/Row/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 9)
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/background = SubResource("BarBack")
@@ -127,7 +150,7 @@ anchor_right = 0.5
 offset_left = -48.0
 offset_top = 6.0
 offset_right = 48.0
-offset_bottom = 38.0
+offset_bottom = 36.0
 grow_horizontal = 2
 mouse_filter = 2
 

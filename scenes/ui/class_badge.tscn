@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/class_badge.gd" id="1_badge"]
 
 [node name="ClassBadge" type="Control"]
-custom_minimum_size = Vector2(20, 20)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 3
 anchors_preset = 0
 mouse_filter = 2

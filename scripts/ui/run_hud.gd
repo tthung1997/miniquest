@@ -9,11 +9,14 @@ extends Control
 ## the tree. Lives in the top corners and bottom-left, clear of the skill bar,
 ## the elite bar and the threat arrows.
 
-const DEFAULT_CLASS_ICON: Texture2D = preload("res://assets/sprites/ui/class_icons/novice.png")
+const PORTRAIT_BACKDROP_DEFAULT: Color = Color(0.086, 0.114, 0.192, 1.0)
+## How much of the hero's class colour tints the portrait well backdrop.
+const PORTRAIT_TINT_SHARE: float = 0.22
 
 var _duration: float = 0.0
 
-@onready var _class_icon: TextureRect = %ClassIcon
+@onready var _portrait_backdrop: ColorRect = %PortraitBackdrop
+@onready var _portrait_doll: PaperDoll = %PortraitDoll
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
 @onready var _level_label: Label = %LevelLabel
@@ -26,12 +29,22 @@ var _duration: float = 0.0
 @onready var _kills_label: Label = %KillsLabel
 
 
-## Display the hero's class emblem inside the Vitals socket.
+## Tint the portrait socket backdrop subtly to the hero's class colour.
 func show_class(class_data: ClassData) -> void:
-	if class_data != null and class_data.icon != null:
-		_class_icon.texture = class_data.icon
+	if class_data != null:
+		_portrait_backdrop.color = PORTRAIT_BACKDROP_DEFAULT.lerp(
+			class_data.color, PORTRAIT_TINT_SHARE
+		)
 	else:
-		_class_icon.texture = DEFAULT_CLASS_ICON
+		_portrait_backdrop.color = PORTRAIT_BACKDROP_DEFAULT
+
+
+## Dress the live cropped hero bust portrait in the top-left Vitals socket.
+func show_hero_gear(armour: ArmourItem) -> void:
+	_portrait_doll.wear_armour(armour)
+	_portrait_doll.wear_boots(null)
+	_portrait_doll.wield(null)
+	_portrait_doll.play(PaperDoll.IDLE_CLIP)
 
 
 ## Set the run's length and when the elite arrives, both in seconds. The elite's

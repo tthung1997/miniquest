@@ -13,7 +13,7 @@ enum Slot { WEAPON, ARMOUR, BOOTS, ACCESSORY }
 ## Player-facing slot names, indexed by Slot.
 const SLOT_NAMES: PackedStringArray = ["Weapon", "Armour", "Boots", "Accessory"]
 ## Every icon layer is drawn on a canvas this size, so layers stack by position.
-const ICON_SIZE: Vector2i = Vector2i(16, 16)
+const ICON_SIZE: Vector2i = Vector2i(32, 32)
 
 ## Id of this item's RarityData. Saved by id, so a rarity's name and numbers can
 ## change without touching any save, and an item saved before rarities existed

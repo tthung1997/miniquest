@@ -59,7 +59,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 script = ExtResource("3_frame")
-icon_scale = 2
+icon_scale = 1
 padding = 3
 
 [node name="Text" type="VBoxContainer" parent="DetailScroll/Detail"]

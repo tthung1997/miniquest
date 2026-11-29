@@ -4,9 +4,9 @@ extends Control
 ## skill tree, on the run's skill bar and on level-up cards. It only draws what
 ## it is told; clicks and keys belong to whoever holds it.
 ##
-## The icon is 16x16 art drawn at `icon_scale` times its size, so it stays crisp.
+## The icon is 32x32 art drawn at `icon_scale` times its size, so it stays crisp.
 
-const ICON_SIZE: int = 16
+const ICON_SIZE: int = 32
 const CHAMFER: float = 2.0
 const FILL: Color = Color("141a2b")
 const BORDER: Color = Color("c99c4c")
@@ -114,7 +114,7 @@ func _outline() -> PackedVector2Array:
 
 
 func _draw_padlock(inner: Rect2) -> void:
-	var unit: float = float(icon_scale)
+	var unit: float = float(ICON_SIZE * icon_scale) / 16.0
 	var centre: Vector2 = inner.get_center()
 	var body: Rect2 = Rect2(centre + Vector2(-3.0, 0.0) * unit, Vector2(6.0, 5.0) * unit)
 	draw_rect(body, Color("c9b79c"))

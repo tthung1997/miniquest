@@ -792,18 +792,27 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   piece ID across `novice`, `mage`, `ranger`, and `warrior`:
   - All 30 class hats (10 Mage, 10 Ranger, 10 Warrior) are bespoke pixel-art
     headgear anchored to the 2.5-head rig's head bounds and reused across idle
-    and walk, with `16×16` top-zone (rows 0–5) inventory icons.
+    and walk, with crisp quantized `32×32` top-zone (rows 0–11) inventory icons.
   - All 31 shirts and 31 pants are traced cleanly from the base hero's exact
     per-frame torso and leg masks so garments never drift or clip during stride,
     with class details (pauldrons, tabards, arcane stoles, ranger baldrics,
-    belts and brass buckles) and zone-aligned `16×16` icons (shirt rows 5–11,
-    pants rows 11–15).
+    belts and brass buckles) and zone-aligned `32×32` icons (shirt rows 10–22,
+    pants rows 21–31).
 - **Weapons (30 templates: 10 Swords, 10 Crossbows, 10 Wands)** are custom
-  Briarwood Ink & Brass pixel art with crisp `16×16` inventory icons, in-hand
-  idle and walk sprites anchored to the hero's forward fist (with body fist
-  pixels redrawn over the grip), and three-frame `*_attack.png` animations
+  Briarwood Ink & Brass pixel art with crisp quantized `32×32` inventory icons,
+  in-hand idle and walk sprites anchored to the hero's forward fist (with body
+  fist pixels redrawn over the grip), and three-frame `*_attack.png` animations
   aligned via `PaperDoll.hand_offsets` and per-family `release_point`s so 1px
   rarity outlines and attack effects stay clean and unclipped.
+- **Boots (13 templates), Accessories (9), Class Icons (10, with 36×36 tier
+  plates and 6×6 pips), Skill Icons (20), Upgrade Icons (4), and Empty Slot
+  Placeholders (4)** are authored as crisp quantized native `32×32` pixel art
+  (`EquipmentItem.ICON_SIZE = Vector2i(32, 32)`, `SkillFrame.ICON_SIZE = 32`,
+  `ClassBadge.ICON_SIZE = 32`, `ItemIcon.icon_scale = 1`,
+  `Pickup.ITEM_SCALE = 1.0`) with strict color ramps and 1px `#181425` ink-plum
+  outlines so inventory cells, Store shelves, Gacha reels, Hero Select cards,
+  Class Advancement cards, skill bars, and level-up cards render razor-sharp
+  without low-res upscaling blur.
 - **Briarwood is the visual treatment for Meadow.** Its 32px tiles
   (`assets/sprites/arena/briarwood/{ground,decor,canopy}.png` + `.ase`) feature
   dense, seamless tufted twilight meadow grass with darker shaded forest-floor
@@ -819,32 +828,39 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
 - **The Meadow bestiary is custom Briarwood Ink & Brass pixel art.** Layered
   LibreSprite files and right-facing 4-frame walk strips live in
   `assets/sprites/enemies/`, preserving all five internal enemy IDs at chunky
-  native square frame sizes matched to the 64×64 hero, grounded with dark-indigo
-  oval contact shadows and crisp 1px `#181425` ink-plum outlines: 48px for
-  `bamboo` (Briar Sproutling), 44px for `blue_bat` (Lantern Glow-Moth, with an
-  offset hovering shadow), 56px for `spider_red` (Moss Briar Spider), 64px for
-  `panda` (Moss Bramble Brute), and 116px for `bear` (Antlered Elder
-  Timber-Bear, leaving >=2px transparent margin so `shaders/charge_outline.gdshader`
-  renders a crisp pulsing ember-orange silhouette outline during charge windup
-  and dash without clipping).
+  native square frame sizes matched to the 64×64 hero, with genuine alternating
+  locomotion cycles (`contact -> pass -> contact -> pass`) on all grounded
+  creatures and crisp 1px `#181425` ink-plum outlines: 48px for `bamboo` (Briar
+  Sproutling), 44px for `blue_bat` (Lantern Glow-Moth, flapping hover), 56px for
+  `spider_red` (Moss Briar Spider, alternating multi-leg scurry), 64px for
+  `panda` (Moss Bramble Brute, heavy stomping stride), and 116px for `bear`
+  (Antlered Elder Timber-Bear, heavy quadruped lumber leaving >=2px transparent
+  margin so `shaders/charge_outline.gdshader` renders a crisp pulsing
+  ember-orange silhouette outline during charge windup and dash without
+  clipping).
 - **Briarwood Ink & Brass is the unified art direction** across UI, icons,
   props, backdrops, hero, equipment, bestiary, VFX, and the Meadow arena: a
   shared 1px deep ink-plum outline (`#181425`), hammered blue-slate surfaces
   (`#131726`–`#222940`), tarnished antique-brass corner brackets and trim
   (`#5e4320`–`#ebca75`), and warm parchment text (`#f0e8d8`), reserving peak
   saturation for rarity frames, gold, HP/danger bars, and combat/skill VFX.
-  The arena HUD frames Vitals (with a recessed hero class emblem socket,
-  separated HP/level header, crimson HP bar, and thin emerald EXP bar), the
-  compact top-center Clock pill, top-right Counters, and the bottom-center
-  SkillBar dock in ornate brass-cornered Slate & Brass panels.
+  The arena HUD frames Vitals (with a live cropped `PaperDoll` hero bust
+  portrait in its top-left brass-trimmed socket reflecting the hero's worn
+  armour and class tint, separated HP/level header, bold crimson HP bar, and
+  thin emerald EXP bar), the compact top-center Clock pill, top-right Counters,
+  and the bottom-center SkillBar dock with native `32×32` skill icons.
 - **UI, icons, accessories, dais, and backdrops are custom**, stored under
   `assets/sprites/ui/theme/`, `assets/sprites/ui/icons/`,
   `assets/sprites/accessories/`, `assets/sprites/ui/`, and
   `assets/sprites/props/` (with `.ase` sources beside backdrops and the stone
-  dais). Backdrops (`hub_backdrop`, `gacha_backdrop`, `hub_alcove`,
-  `store_fitting_room`) are authored at native 1× `640×360` pixel density.
-  `resources/ui/wood_theme.tres` carries the Slate & Brass theme (preserving
-  its resource UID across scenes).
+  dais).   Backdrops (`title_backdrop`, `character_select_backdrop`, `hub_backdrop`,
+  `gacha_backdrop`, `hub_alcove`, `store_fitting_room`) are authored at native
+  1× `640×360` pixel density, with the Title Screen pairing the twilight
+  Briarwood archway clearing backdrop with a brass-accented `MINIQUEST` lockup
+  and Slate & Brass `START` button, and Character Select framing its three
+  uniform-width hero cards against a symmetrical lantern-lit Briarwood stone
+  gate backdrop. `resources/ui/wood_theme.tres` carries the Slate & Brass theme
+  (preserving its resource UID across scenes).
 - Pack: **Ninja Adventure by Pixel-Boy** — CC0 (commercial use allowed,
   attribution appreciated not required). All pack sprites, UI textures, tiles,
   and monster sheets have been replaced with custom art; only

@@ -31,13 +31,11 @@ enum MenuAction { EQUIP, UNEQUIP, SELL }
 ## follows RarityData.order: 2 is Rare.
 const CONFIRM_SELL_FROM_ORDER: int = 2
 
-## Stage height in unscaled doll pixels: the full 64px frame, since a hat can
-## reach its top row, plus the dais below the feet.
-const STAGE_HEIGHT: float = 68.0
+## Stage height in unscaled doll pixels: fits the hero and tallest hat plus the
+## dais below the feet while leaving room for the 36px class badge and stats tray.
+const STAGE_HEIGHT: float = 56.0
 ## Distance from the stage's bottom edge to the hero's feet, in doll pixels.
-## Puts the frame's top row on the stage's top edge and leaves the dais clear
-## of the bottom one.
-const FEET_MARGIN: float = 11.0
+const FEET_MARGIN: float = 9.0
 ## Tint of the gold chip's wood while the mouse is over it.
 const GOLD_HOVER_TINT: Color = Color(1.3, 1.25, 1.15)
 

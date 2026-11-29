@@ -20,7 +20,7 @@ theme_override_constants/separation = 6
 
 [node name="Portrait" type="NinePatchRect" parent="Interior/Content"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 140)
+custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 texture = ExtResource("3_well")
 patch_margin_left = 4
@@ -46,8 +46,18 @@ text = "Name"
 horizontal_alignment = 1
 text_overrun_behavior = 3
 
+[node name="LevelLabel" type="Label" parent="Interior/Content/Text"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+theme_type_variation = &"MutedLabel"
+theme_override_font_sizes/font_size = 16
+text = "Lv 1"
+horizontal_alignment = 1
+
 [node name="InfoTag" parent="Interior/Content/Text" instance=ExtResource("5_tag")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 39)
 layout_mode = 2
 badge_style = 1
 
