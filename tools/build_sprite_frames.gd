@@ -43,10 +43,19 @@ const CLIPS: Array[Dictionary] = [
 	{"name": &"idle", "fps": 1.0, "loop": true},
 	{"name": &"walk", "fps": 8.0, "loop": true},
 ]
-## Optional clips a layer plays on its own clock, independent of the body.
+## Per-weapon-family body attack clips shared by the body, armour, and boots.
+## Weapons keep a single family-aligned "attack" clip in LAYER_CLIPS instead of
+## duplicating three clips per weapon.
+const BODY_ATTACK_CLIPS: Array[Dictionary] = [
+	{"name": &"attack_sword", "fps": 10.0, "loop": false},
+	{"name": &"attack_crossbow", "fps": 10.0, "loop": false},
+	{"name": &"attack_wand", "fps": 10.0, "loop": false},
+]
+## Optional clips a layer owns on top of CLIPS, such as a weapon's attack clip.
 const LAYER_CLIPS: Array[Dictionary] = [
 	{"name": &"attack", "fps": 10.0, "loop": false},
 ]
+const WEAPON_PREFIX: String = "equipment/weapon/"
 ## Effect sheets to build. Other images in the effects folder are left alone.
 const EFFECTS: Array[Dictionary] = [
 	{"name": "sword_slash", "fps": 15.0, "loop": false},
@@ -123,7 +132,7 @@ func _build_rig(rig: String) -> bool:
 		if frames == null:
 			return false
 		if key == BASE_LAYER:
-			for clip: Dictionary in CLIPS:
+			for clip: Dictionary in CLIPS + BODY_ATTACK_CLIPS:
 				base_counts[clip["name"]] = frames.get_frame_count(clip["name"])
 		elif not _matches_base(key, frames, base_counts):
 			return false
@@ -149,17 +158,17 @@ func _collect_sheets(path: String, relative: String, groups: Dictionary) -> void
 		if file.get_extension().to_lower() != "png":
 			continue
 		var stem: String = file.get_basename()
-		var cut: int = stem.rfind("_")
-		var clip: String = stem.substr(cut + 1) if cut > 0 else ""
-		if clip == ICON_SUFFIX:
+		if stem.ends_with("_" + ICON_SUFFIX):
 			continue
-		if not _is_clip(clip):
+		var clip: String = _match_clip_suffix(stem)
+		if clip.is_empty():
 			push_warning(
 				"build_sprite_frames: %s is not named <name>_<clip>.png; skipped"
 				% path.path_join(file)
 			)
 			continue
-		var key: String = _join(relative, stem.substr(0, cut))
+		var base_name: String = stem.substr(0, stem.length() - clip.length() - 1)
+		var key: String = _join(relative, base_name)
 		if not groups.has(key):
 			groups[key] = {}
 		groups[key][clip] = path.path_join(file)
@@ -169,7 +178,11 @@ func _build_frames(key: String, sheets: Dictionary) -> SpriteFrames:
 	var frames: SpriteFrames = SpriteFrames.new()
 	frames.remove_animation(&"default")
 
-	for clip: Dictionary in CLIPS:
+	var required: Array[Dictionary] = CLIPS.duplicate()
+	if not key.begins_with(WEAPON_PREFIX):
+		required.append_array(BODY_ATTACK_CLIPS)
+
+	for clip: Dictionary in required:
 		var clip_name: StringName = clip["name"]
 		if not sheets.has(String(clip_name)):
 			push_error("build_sprite_frames: layer '%s' has no %s sheet" % [key, clip_name])
@@ -253,7 +266,10 @@ func _build_effects() -> bool:
 ## Every layer is driven from the body's frame index, so a layer with a
 ## different frame count would drift or index past its last frame.
 func _matches_base(key: String, frames: SpriteFrames, base_counts: Dictionary) -> bool:
-	for clip: Dictionary in CLIPS:
+	var checked: Array[Dictionary] = CLIPS.duplicate()
+	if not key.begins_with(WEAPON_PREFIX):
+		checked.append_array(BODY_ATTACK_CLIPS)
+	for clip: Dictionary in checked:
 		var clip_name: StringName = clip["name"]
 		var count: int = frames.get_frame_count(clip_name)
 		if count != base_counts[clip_name]:
@@ -322,11 +338,15 @@ func _restore_uid(path: String, uid_text: String) -> bool:
 	return true
 
 
-func _is_clip(suffix: String) -> bool:
-	for clip: Dictionary in CLIPS + LAYER_CLIPS:
-		if String(clip["name"]) == suffix:
-			return true
-	return false
+## Match the longest known clip suffix (so `attack_sword` matches before `sword`).
+func _match_clip_suffix(stem: String) -> String:
+	var best: String = ""
+	for clip: Dictionary in CLIPS + BODY_ATTACK_CLIPS + LAYER_CLIPS:
+		var suffix: String = String(clip["name"])
+		if stem.ends_with("_" + suffix) and stem.length() > suffix.length() + 1:
+			if suffix.length() > best.length():
+				best = suffix
+	return best
 
 
 func _join(base: String, part: String) -> String:

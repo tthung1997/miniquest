@@ -16,6 +16,9 @@ extends Node2D
 
 const IDLE_CLIP: StringName = &"idle"
 const WALK_CLIP: StringName = &"walk"
+const CLIPS: Array[StringName] = [
+	IDLE_CLIP, WALK_CLIP, &"attack_sword", &"attack_crossbow", &"attack_wand"
+]
 const BACKDROPS: Array[Color] = [
 	Color(0.11, 0.12, 0.15),
 	Color(0.50, 0.50, 0.50),
@@ -34,6 +37,7 @@ const GHOST_TINT: Color = Color(1.0, 1.0, 1.0, 0.22)
 @export var head_row: int = 13
 @export var feet_row: int = 56
 
+var _clip_index: int = 1
 var _backdrop: int = 0
 var _show_equipment: bool = true
 var _isolate: bool = false
@@ -50,7 +54,8 @@ var _isolate: bool = false
 
 
 func _ready() -> void:
-	_hint.text = "space idle/walk    e equipment    i isolate    b backdrop"
+	_hint.text = "space cycle clip    e equipment    i isolate    b backdrop"
+	_clip_index = 1 if walking else 0
 	_backdrop_rect.color = BACKDROPS[_backdrop]
 	_zoom_root.scale = Vector2(zoom, zoom)
 	_layout()
@@ -59,6 +64,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	# Loop non-looping attack clips in the preview sandbox so alignment can be
+	# inspected continuously.
+	if not _native_body.is_playing():
+		_apply_clip()
 	# One clock for the whole stack: the body leads, everything else copies its
 	# frame index, so no layer can slide out of step with the pose beneath it.
 	for follower: AnimatedSprite2D in [_native_hat, _zoom_hat]:
@@ -77,7 +86,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	match key.physical_keycode:
 		KEY_SPACE:
-			walking = not walking
+			_clip_index = (_clip_index + 1) % CLIPS.size()
+			walking = CLIPS[_clip_index] == WALK_CLIP
 			_apply_clip()
 		KEY_E:
 			_show_equipment = not _show_equipment
@@ -108,7 +118,9 @@ func _guide(origin: Vector2, extent: Vector2, row: int, color: Color) -> void:
 
 
 func _apply_clip() -> void:
-	var clip: StringName = WALK_CLIP if walking else IDLE_CLIP
+	var clip: StringName = CLIPS[_clip_index]
+	_native_body.stop()
+	_zoom_body.stop()
 	_native_body.play(clip)
 	_zoom_body.play(clip)
 
@@ -136,7 +148,7 @@ func _refresh() -> void:
 	_info.text = (
 		"%s  frame %d/%d    equipment %s    body %s"
 		% [
-			"WALK" if walking else "IDLE",
+			String(_native_body.animation).to_upper(),
 			_native_body.frame + 1,
 			_native_body.sprite_frames.get_frame_count(_native_body.animation),
 			"on" if _show_equipment else "off",
