@@ -48,8 +48,10 @@ text_overrun_behavior = 3
 
 [node name="InfoTag" parent="Interior/Content/Text" instance=ExtResource("5_tag")]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
 badge_style = 1
+font_size = 8
 
 [node name="Buttons" type="HBoxContainer" parent="Interior/Content"]
 layout_mode = 2
