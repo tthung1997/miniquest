@@ -739,24 +739,28 @@ exists in this form and reads well, and because the cost is contained:
   than redrawn. It is held in the near hand, pointing the way the hero faces,
   on the top layer; each frame redraws the body's fist over the grip, so the
   hand holds it without a separate hand layer and the weapon swings with it.
-- **The body's animation set stays small: idle (1 frame) and walk (4 frames).**
-  Hurt, death and attacks are effects and shaders, not new body frames. Every body
-  frame added must be redrawn for every generated garment, so this is the budget
-  to protect. A hit flashes the whole doll red; death topples it backwards away
-  from its facing, so every layer falls together, and it holds there until the
+- **The body's animation set covers locomotion and per-weapon-family attacks:**
+  `idle` (1 frame), `walk` (4 frames), and three 3-frame attack clips —
+  `attack_sword`, `attack_crossbow`, and `attack_wand` (10 fps, non-looping).
+  Hurt and death remain whole-doll effects and shaders rather than new body
+  frames: a hit flashes the whole doll red; death topples it backwards away
+  from its facing so every layer falls together and holds there until the
   results panel opens.
-- **Each weapon has its own attack, drawn on the weapon layer alone.** The
-  weapon plays a short attack clip on its own clock while the body keeps idling
-  or walking, so the hero attacks mid-stride: the sword winds up, swings and
-  follows through, the crossbow kicks as it looses, the wand lifts and flicks. The arm
-  does not move — the weapon pivots in the still fist — which was accepted over
-  an attack frame per weapon for the body and every shirt. The clip is drawn
-  once at the idle pose's hand and shifted by the hand's offset on each body
-  frame. What the attack throws is an effect: the sword's slash crescent is
-  drawn on the hero, and the crossbow bolt and magic bolt fly ahead for the
-  weapon's range, carried along by the hero's own speed so a shot fired on the
-  run is never overtaken. The crossbow bolt trails a speed streak; the magic
-  bolt ends in a burst.
+- **Full-body weapon attacks driven on one clock.** When `PaperDoll.attack()`
+  fires, the body plays `attack_<family>` (`attack_sword`: overhead wind-up,
+  forward lunge strike, low follow-through; `attack_crossbow`: braced level aim,
+  sharp kickback recoil, ready recovery; `attack_wand`: lifted channel, forward
+  spell thrust, wrist-flick follow-through) while all 31 shirts, 31 pants,
+  30 hats, and 13 boots follow frame-for-frame on the body's clock — keeping
+  hats locked to head lean, sleeves articulated with the attacking arm, and
+  boots grounded at row 56. Each weapon keeps a single 3-frame `*_attack.png`
+  aligned directly to its family's moving hand position (with body fist pixels
+  redrawn over the grip and >=2px margin for `shaders/item_outline.gdshader`),
+  and locomotion resumes automatically when the attack finishes. What the attack
+  throws is an effect: the sword's slash crescent is drawn on the hero, and the
+  crossbow bolt and magic bolt fly ahead for the weapon's range, carried along
+  by the hero's own speed so a shot fired on the run is never overtaken. The
+  crossbow bolt trails a speed streak; the magic bolt ends in a burst.
 
 In Godot: a `CharacterBody2D` with an `AnimatedSprite2D` body and one
 `AnimatedSprite2D` per equipment layer. `tools/build_sprite_frames.gd` builds each
@@ -873,14 +877,17 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   `assets/sprites/chibi/equipment/boots/`.
 - **Weapon attack effects and skill VFX/icons are unified under Briarwood Ink &
   Brass**: `assets/sprites/effects/` holds the bold luminous electric-cyan/white
-  `sword_slash`, steel-and-brass `crossbow_bolt`, cyan-sapphire `magic_bolt` and
-  `magic_burst`, and cool dark-indigo `hero_shadow` (all with synced `.ase`
-  sources) at the hero's pixel density. All 20 skill icons
-  (`assets/sprites/ui/skill_icons/*.png`) and 4 upgrade icons
-  (`assets/sprites/ui/upgrade_icons/*.png`) are custom 16×16 jewel-toned
-  Briarwood Ink & Brass pixel art with `#181425` outlines, and
-  `tools/build_skill_effects.gd` builds the harmonized 32 skill effect sheets
-  (`.png` + `.ase`).
+  `sword_slash`, crisp `#181425`-outlined steel-and-brass `crossbow_bolt`,
+  cyan-violet `magic_bolt` and `magic_burst`, and cool dark-indigo `hero_shadow`
+  (all with synced `.ase` sources) at the hero's pixel density. All 20 skill
+  icons (`assets/sprites/ui/skill_icons/*.png`) and 4 upgrade icons
+  (`assets/sprites/ui/upgrade_icons/*.png`) are custom jewel-toned Briarwood
+  Ink & Brass pixel art with `#181425` outlines, and
+  `tools/build_skill_effects.gd` builds all 32 layered Briarwood skill effect
+  sheets (25 active cast/target/projectile effects + 7 looping buff auras) with
+  selective 1px `#181425` ink-plum rims on impactful silhouettes, 4-band jewel
+  shading ramps, faceted crystal shards, jagged shockwaves, magma/frost cracks,
+  and Bayer-dithered fades.
 - **Class icons are custom 16×16 Briarwood Ink & Brass pixel art**, one per
   class, in `assets/sprites/ui/class_icons/<class>.png` with `.ase` sources
   beside them and `#181425` ink-plum outlines. Each is set as `ClassData.icon`

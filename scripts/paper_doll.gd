@@ -10,11 +10,12 @@ extends Node2D
 ## physics of its own, so it can be shown anywhere a hero needs to be seen,
 ## from the arena to a menu portrait.
 ##
-## The one exception to the single clock is an attack. The weapon then plays
-## its own attack clip once, over whatever the body is doing, so the hero can
-## attack mid-stride. That clip is drawn once at the idle pose's hand, and the
-## layer is moved by the hand's offset on each body frame to keep it in the
-## fist.
+## On attack, the body plays its weapon-family attack clip (`attack_sword`,
+## `attack_crossbow`, or `attack_wand`) while armour, boots, and the weapon's
+## aligned `attack` clip follow frame-for-frame on the body's clock; locomotion
+## resumes automatically when the swing finishes. If a rig lacks a body attack
+## clip for a weapon family, the weapon falls back to playing its own attack
+## clip positioned via `hand_offsets`.
 
 ## The held weapon's attack reached its release frame: the moment its effect
 ## appears and any projectile should leave.
@@ -26,6 +27,7 @@ signal death_finished
 const IDLE_CLIP: StringName = &"idle"
 const WALK_CLIP: StringName = &"walk"
 const ATTACK_CLIP: StringName = &"attack"
+const ATTACK_PREFIX: String = "attack_"
 ## Hurt and death are effects on the whole doll, not body frames, so every layer
 ## goes through them together without being redrawn (DESIGN.md section 9.2).
 const HURT_TINT: Color = Color(1.0, 0.3, 0.3)
@@ -38,8 +40,8 @@ const FALL_HOLD: float = 0.4
 const AURA_SHARE: float = 0.65
 
 ## Where the near hand is on each frame of each body clip, in pixels relative
-## to the idle pose, facing right. Weapon idle and walk sheets already carry
-## this placement; the attack clip relies on it to follow the hand.
+## to the idle pose, facing right. Used as a fallback when a rig has no body
+## attack clip for the held weapon's family.
 @export var hand_offsets: Dictionary[StringName, PackedVector2Array] = {}
 
 var _facing_right: bool = true
@@ -47,7 +49,9 @@ var _layers: Array[AnimatedSprite2D] = []
 var _armour: ArmourItem = null
 var _boots: BootsItem = null
 var _weapon: WeaponItem = null
+var _locomotion_clip: StringName = IDLE_CLIP
 var _attacking: bool = false
+var _body_attack_clip: StringName = &""
 var _released: bool = false
 var _weapon_base_offset: Vector2 = Vector2.ZERO
 var _glow_rarity: RarityData = null
@@ -70,15 +74,16 @@ func _ready() -> void:
 	_collect_layers()
 	_weapon_base_offset = _weapon_layer.offset
 	_aura.texture = RarityData.glow_texture()
-	_body.play(IDLE_CLIP)
+	_body.play(_locomotion_clip)
 
 	# Copy the body's frame on its own change signals rather than polling in
 	# _process: a poll reads whatever the body had when this node last ran,
 	# which lags by a frame whenever tree order puts the doll first.
 	_body.frame_changed.connect(_sync_layers)
 	_body.animation_changed.connect(_sync_layers)
+	_body.animation_finished.connect(_on_body_animation_finished)
 	_weapon_layer.frame_changed.connect(_on_weapon_frame_changed)
-	_weapon_layer.animation_finished.connect(_end_attack)
+	_weapon_layer.animation_finished.connect(_on_weapon_animation_finished)
 	_apply_armour()
 	_apply_boots()
 	_apply_weapon()
@@ -123,15 +128,21 @@ func wield(item: WeaponItem) -> void:
 		_sync_layers()
 
 
-## Play `clip` on the body; the equipment layers follow it.
+## Play `clip` on the body; the equipment layers follow it. Calling this during
+## a body attack updates the locomotion clip to resume once the attack finishes
+## without cancelling the swing mid-frame.
 func play(clip: StringName) -> void:
+	_locomotion_clip = clip
+	if _attacking and _body_attack_clip != &"":
+		return
 	if _body.animation != clip or not _body.is_playing():
 		_body.play(clip)
 
 
-## Play the held weapon's attack once, from the start, over whatever the body
-## is doing. Returns false and does nothing when no weapon is held or it has no
-## attack clip.
+## Play the held weapon's attack once, from the start. When the body carries a
+## matching `attack_<family>` clip, the entire rig (body, armour, boots, weapon)
+## plays on the body's clock and resumes locomotion when finished. Returns false
+## and does nothing when no weapon is held or it has no attack clip.
 func attack() -> bool:
 	var weapon: WeaponData = _held_weapon()
 	if weapon == null:
@@ -143,7 +154,20 @@ func attack() -> bool:
 
 	_attacking = true
 	_released = false
-	# stop() rewinds, so a new attack restarts even if the last one is running.
+	var body_clip: StringName = StringName(ATTACK_PREFIX + String(weapon.family))
+	var body_frames: SpriteFrames = _body.sprite_frames
+	if body_frames != null and body_frames.has_animation(body_clip):
+		_body_attack_clip = body_clip
+		_weapon_layer.stop()
+		_weapon_layer.offset = _weapon_base_offset
+		# stop() rewinds, so a new attack restarts even if the last one is running.
+		_body.stop()
+		_body.play(body_clip)
+		_sync_layers()
+		_check_release()
+		return true
+
+	_body_attack_clip = &""
 	_weapon_layer.stop()
 	_weapon_layer.play(ATTACK_CLIP)
 	_place_weapon()
@@ -201,6 +225,8 @@ func get_release_position() -> Vector2:
 	var weapon: WeaponData = _held_weapon()
 	if weapon == null:
 		return Vector2.ZERO
+	if _attacking and _body_attack_clip != &"":
+		return _mirror(weapon.release_point)
 	return _mirror(weapon.release_point + _hand_offset())
 
 
@@ -211,7 +237,7 @@ func set_facing_right(facing_right: bool) -> void:
 	_body.flip_h = not _facing_right
 	for layer: AnimatedSprite2D in _layers:
 		layer.flip_h = not _facing_right
-	if _attacking:
+	if _attacking and _body_attack_clip == &"":
 		_place_weapon()
 
 
@@ -293,6 +319,11 @@ func _sync_layers() -> void:
 		if layer.sprite_frames == null:
 			continue
 		if _attacking and layer == _weapon_layer:
+			if _body_attack_clip != &"":
+				var count: int = layer.sprite_frames.get_frame_count(ATTACK_CLIP)
+				layer.animation = ATTACK_CLIP
+				layer.frame = mini(_body.frame, maxi(count - 1, 0))
+				layer.offset = _weapon_base_offset
 			continue
 		if not layer.sprite_frames.has_animation(_body.animation):
 			push_warning(
@@ -303,7 +334,10 @@ func _sync_layers() -> void:
 		layer.animation = _body.animation
 		layer.frame = _body.frame
 	if _attacking:
-		_place_weapon()
+		if _body_attack_clip != &"":
+			_check_release()
+		else:
+			_place_weapon()
 
 
 func _held_weapon() -> WeaponData:
@@ -331,13 +365,26 @@ func _mirror(point: Vector2) -> Vector2:
 
 
 func _on_weapon_frame_changed() -> void:
-	if _attacking:
+	if _attacking and _body_attack_clip == &"":
 		_check_release()
+
+
+func _on_body_animation_finished() -> void:
+	if _attacking and _body_attack_clip != &"" and _body.animation == _body_attack_clip:
+		_end_attack()
+
+
+func _on_weapon_animation_finished() -> void:
+	if _attacking and _body_attack_clip == &"":
+		_end_attack()
 
 
 func _check_release() -> void:
 	var weapon: WeaponData = _held_weapon()
-	if _released or weapon == null or _weapon_layer.frame < weapon.release_frame:
+	var current_frame: int = (
+		_body.frame if _body_attack_clip != &"" else _weapon_layer.frame
+	)
+	if _released or weapon == null or current_frame < weapon.release_frame:
 		return
 	_released = true
 
@@ -361,12 +408,16 @@ func _add_attack_effect(weapon: WeaponData, at: Vector2, facing_right: bool) -> 
 	add_child(effect)
 
 
-## Hand the weapon layer back to the body's clock, whether the attack ran out
-## or was cut short.
+## Return the rig to its locomotion clip, whether the attack ran out or was cut
+## short.
 func _end_attack() -> void:
 	if not _attacking:
 		return
+	var was_body_attack: bool = _body_attack_clip != &""
 	_attacking = false
+	_body_attack_clip = &""
 	_weapon_layer.stop()
 	_weapon_layer.offset = _weapon_base_offset
+	if was_body_attack:
+		_body.play(_locomotion_clip)
 	_sync_layers()
