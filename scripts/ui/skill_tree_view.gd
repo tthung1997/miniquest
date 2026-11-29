@@ -19,8 +19,8 @@ const BOX_GAP: int = 6
 const BOX_HEIGHT: int = NODE_SIZE + BOX_PADDING * 2
 const ROW_HEIGHT: int = BOX_HEIGHT + BOX_GAP
 ## Width kept at the left of each box for the class's emblem, name and status.
-const LABEL_WIDTH: int = 98
-const EMBLEM_SIZE: int = 16
+const LABEL_WIDTH: int = 134
+const EMBLEM_SIZE: int = 32
 const FILL_ALPHA: float = 0.22
 const NAME_LIGHTEN: float = 0.4
 ## Pixels between the class name and the line under it.
@@ -105,6 +105,8 @@ func _rebuild() -> void:
 		var granting: ClassData = ClassData.find(class_id)
 		var emblem: TextureRect = TextureRect.new()
 		emblem.texture = granting.icon if granting != null else null
+		emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		emblem.size = Vector2.ONE * EMBLEM_SIZE
 		add_child(emblem)
