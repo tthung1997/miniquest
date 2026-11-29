@@ -7,7 +7,7 @@ extends Control
 ## the cursor as a drag preview. Draws the item's rarity glow behind the art,
 ## pulsing for the rarities that pulse; the frame is the cell's.
 
-@export_range(1, 4) var icon_scale: int = 2:
+@export_range(1, 4) var icon_scale: int = 1:
 	set(value):
 		icon_scale = value
 		queue_redraw()

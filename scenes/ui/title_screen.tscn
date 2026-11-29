@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="1_screen"]
 [ext_resource type="Theme" path="res://resources/ui/wood_theme.tres" id="2_theme"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/title_backdrop.png" id="3_art"]
+[ext_resource type="Script" path="res://scripts/ui/divider_ornament.gd" id="4_divider"]
 
 [sub_resource type="InputEventJoypadButton" id="StartJoypadButton"]
 button_index = 0
@@ -51,26 +52,41 @@ layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Margin/Menu"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.884, 0.65, 1)
-theme_override_colors/font_shadow_color = Color(0.06, 0.08, 0.13, 1)
+theme_override_colors/font_color = Color(0.976, 0.875, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.094, 0.078, 0.145, 1)
+theme_override_colors/font_shadow_color = Color(0.094, 0.078, 0.145, 0.95)
+theme_override_constants/outline_size = 6
 theme_override_constants/shadow_offset_y = 3
 theme_override_font_sizes/font_size = 40
 text = "MINIQUEST"
 
+[node name="Divider" type="Control" parent="Margin/Menu"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_divider")
+
 [node name="Tagline" type="Label" parent="Margin/Menu"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.85, 0.87, 0.8, 1)
-theme_override_colors/font_shadow_color = Color(0.06, 0.08, 0.13, 1)
+theme_override_colors/font_color = Color(0.941, 0.91, 0.847, 1)
+theme_override_colors/font_outline_color = Color(0.094, 0.078, 0.145, 1)
+theme_override_colors/font_shadow_color = Color(0.094, 0.078, 0.145, 0.9)
+theme_override_constants/outline_size = 3
+theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 12
 text = "A small hero. A big adventure."
 
+[node name="Spacer" type="Control" parent="Margin/Menu"]
+custom_minimum_size = Vector2(0, 4)
+layout_mode = 2
+mouse_filter = 2
+
 [node name="StartButton" type="Button" parent="Margin/Menu"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(108, 36)
+custom_minimum_size = Vector2(120, 36)
 layout_mode = 2
 size_flags_horizontal = 0
 theme_override_font_sizes/font_size = 16

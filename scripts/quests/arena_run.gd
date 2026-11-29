@@ -101,6 +101,7 @@ func _ready() -> void:
 	_end_panel.continue_pressed.connect(_on_continue_pressed)
 
 	_hud.configure(_director.quest.duration, _director.quest.elite_spawn_time)
+	_hud.show_hero_gear(hero.armour)
 	_hud.show_health(hero.health.current, hero.health.maximum)
 	_hud.show_gold(_gold)
 	_hud.show_items(_items.size())
@@ -122,6 +123,7 @@ func show_hero(data: HeroData) -> void:
 	_hero_data = data
 	hero.apply(data)
 	_hud.show_class(ClassData.find(data.class_id))
+	_hud.show_hero_gear(data.armour)
 	_unlocked = data.unlocked_skills()
 	_permanent_levels = data.skill_levels()
 	var loadout: Array[HeldSkill] = []

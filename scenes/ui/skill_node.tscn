@@ -19,5 +19,5 @@ layout_mode = 0
 offset_right = 34.0
 offset_bottom = 34.0
 script = ExtResource("2_frame")
-icon_scale = 2
+icon_scale = 1
 padding = 1
