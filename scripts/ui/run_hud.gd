@@ -9,11 +9,15 @@ extends Control
 ## the tree. Lives in the top corners and bottom-left, clear of the skill bar,
 ## the elite bar and the threat arrows.
 
+const DEFAULT_CLASS_ICON: Texture2D = preload("res://assets/sprites/ui/class_icons/novice.png")
+
+var _duration: float = 0.0
+
+@onready var _class_icon: TextureRect = %ClassIcon
 @onready var _health_bar: ProgressBar = %HealthBar
 @onready var _health_label: Label = %HealthLabel
 @onready var _level_label: Label = %LevelLabel
 @onready var _exp_bar: ProgressBar = %ExpBar
-@onready var _exp_label: Label = %ExpLabel
 @onready var _clock_label: Label = %ClockLabel
 @onready var _clock_bar: ProgressBar = %ClockBar
 @onready var _elite_marker: ColorRect = %EliteMarker
@@ -21,7 +25,13 @@ extends Control
 @onready var _items_label: Label = %ItemsLabel
 @onready var _kills_label: Label = %KillsLabel
 
-var _duration: float = 0.0
+
+## Display the hero's class emblem inside the Vitals socket.
+func show_class(class_data: ClassData) -> void:
+	if class_data != null and class_data.icon != null:
+		_class_icon.texture = class_data.icon
+	else:
+		_class_icon.texture = DEFAULT_CLASS_ICON
 
 
 ## Set the run's length and when the elite arrives, both in seconds. The elite's
@@ -41,16 +51,15 @@ func configure(duration: float, elite_time: float) -> void:
 func show_health(current: float, maximum: float) -> void:
 	_health_bar.max_value = maxf(maximum, 1.0)
 	_health_bar.value = current
-	_health_label.text = "%d / %d" % [ceili(current), roundi(maximum)]
+	_health_label.text = "HP %d/%d" % [ceili(current), roundi(maximum)]
 
 
 ## `progress` is the experience earned towards the next level (x) and what that
 ## level needs (y).
 func show_progress(level: int, progress: Vector2i) -> void:
-	_level_label.text = "Lv %d" % level
+	_level_label.text = "Lv. %d" % level
 	_exp_bar.max_value = maxf(progress.y, 1.0)
 	_exp_bar.value = progress.x
-	_exp_label.text = "%d / %d" % [progress.x, progress.y]
 
 
 func show_time(elapsed: float) -> void:

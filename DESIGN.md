@@ -805,29 +805,38 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   aligned via `PaperDoll.hand_offsets` and per-family `release_point`s so 1px
   rarity outlines and attack effects stay clean and unclipped.
 - **Briarwood is the visual treatment for Meadow.** Its 32px tiles
-  (`assets/sprites/arena/briarwood/{ground,decor,canopy}.png` + `.ase`) use
-  calm, desaturated twilight moss-green grass and seamless muted packed-earth
-  winding trail strips behind the hero, weathered blue-slate pebbles, mossy
-  boulders, ferns, and fallen briar leaves for non-colliding floor decor,
-  layered deep-spruce pine trees with `#181425` ink-plum outlines around the
-  border, and a weathered blue-slate mossy ruined stone archway along the
-  northern edge. The gate and ground detail are decorative; the existing arena
-  bounds and quest roster are unchanged.
+  (`assets/sprites/arena/briarwood/{ground,decor,canopy}.png` + `.ase`) feature
+  dense, seamless tufted twilight meadow grass with darker shaded forest-floor
+  tiles under the border trees, an organic meandering mossy packed-earth trail
+  with feathered grass-tuft edges, rich floor decor (foliage tufts, clover,
+  weathered blue-slate pebbles, mossy boulders, and fallen briar leaves), a
+  densely overlapping wall of layered deep-spruce pine trees, chunky mossy
+  blue-slate boulder/cliff outcrops and rune monoliths nestled around the
+  perimeter, and a monumental 5×4 (`160×128`) mossy ruined stone archway draped
+  with a royal-blue and antique-brass banner along the northern edge. The gate,
+  outcrops, and floor decor are decorative; the existing arena bounds and quest
+  roster are unchanged.
 - **The Meadow bestiary is custom Briarwood Ink & Brass pixel art.** Layered
   LibreSprite files and right-facing 4-frame walk strips live in
-  `assets/sprites/enemies/`, preserving all five internal enemy IDs and native
-  square frame sizes registered to bottom center with crisp 1px `#181425`
-  ink-plum outlines and shared bark, weathered slate, and olive-moss palettes:
-  32px for `bamboo` (Briar Sproutling), `blue_bat` (Lantern Glow-Moth), and
-  `spider_red` (Moss Briar Spider), 44px for `panda` (Moss Bramble Brute), and
-  76px for `bear` (Antlered Elder Timber-Bear, authored clean without a baked
-  flame halo so `Enemy.WINDUP_TINT` telegraphs its charge cleanly).
+  `assets/sprites/enemies/`, preserving all five internal enemy IDs at chunky
+  native square frame sizes matched to the 64×64 hero, grounded with dark-indigo
+  oval contact shadows and crisp 1px `#181425` ink-plum outlines: 48px for
+  `bamboo` (Briar Sproutling), 44px for `blue_bat` (Lantern Glow-Moth, with an
+  offset hovering shadow), 56px for `spider_red` (Moss Briar Spider), 64px for
+  `panda` (Moss Bramble Brute), and 116px for `bear` (Antlered Elder
+  Timber-Bear, leaving >=2px transparent margin so `shaders/charge_outline.gdshader`
+  renders a crisp pulsing ember-orange silhouette outline during charge windup
+  and dash without clipping).
 - **Briarwood Ink & Brass is the unified art direction** across UI, icons,
   props, backdrops, hero, equipment, bestiary, VFX, and the Meadow arena: a
   shared 1px deep ink-plum outline (`#181425`), hammered blue-slate surfaces
   (`#131726`–`#222940`), tarnished antique-brass corner brackets and trim
   (`#5e4320`–`#ebca75`), and warm parchment text (`#f0e8d8`), reserving peak
   saturation for rarity frames, gold, HP/danger bars, and combat/skill VFX.
+  The arena HUD frames Vitals (with a recessed hero class emblem socket,
+  separated HP/level header, crimson HP bar, and thin emerald EXP bar), the
+  compact top-center Clock pill, top-right Counters, and the bottom-center
+  SkillBar dock in ornate brass-cornered Slate & Brass panels.
 - **UI, icons, accessories, dais, and backdrops are custom**, stored under
   `assets/sprites/ui/theme/`, `assets/sprites/ui/icons/`,
   `assets/sprites/accessories/`, `assets/sprites/ui/`, and
@@ -847,13 +856,15 @@ layer's `SpriteFrames` from its sheets. Equipping an item swaps a layer's
   `16×16` icon sit beside its sheets under
   `assets/sprites/chibi/equipment/boots/`.
 - **Weapon attack effects and skill VFX/icons are unified under Briarwood Ink &
-  Brass**: `assets/sprites/effects/` holds the razor-bright electric-cyan/white
-  `sword_slash`, steel-and-brass `crossbow_bolt`, luminous cyan-sapphire
-  `magic_bolt` and `magic_burst`, and cool dark-indigo `hero_shadow` (all with
-  synced `.ase` sources) at the hero's pixel density. `tools/build_skill_icons.gd`
-  and `tools/build_skill_effects.gd` share the `#181425` ink-plum outline/darks
-  and harmonized Briarwood jewel-tone palette across all 20 skill icons, 4
-  upgrade icons, `bag_icon.png`, and 32 skill effect sheets (`.png` + `.ase`).
+  Brass**: `assets/sprites/effects/` holds the bold luminous electric-cyan/white
+  `sword_slash`, steel-and-brass `crossbow_bolt`, cyan-sapphire `magic_bolt` and
+  `magic_burst`, and cool dark-indigo `hero_shadow` (all with synced `.ase`
+  sources) at the hero's pixel density. All 20 skill icons
+  (`assets/sprites/ui/skill_icons/*.png`) and 4 upgrade icons
+  (`assets/sprites/ui/upgrade_icons/*.png`) are custom 16×16 jewel-toned
+  Briarwood Ink & Brass pixel art with `#181425` outlines, and
+  `tools/build_skill_effects.gd` builds the harmonized 32 skill effect sheets
+  (`.png` + `.ase`).
 - **Class icons are custom 16×16 Briarwood Ink & Brass pixel art**, one per
   class, in `assets/sprites/ui/class_icons/<class>.png` with `.ase` sources
   beside them and `#181425` ink-plum outlines. Each is set as `ClassData.icon`

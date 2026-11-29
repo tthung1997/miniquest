@@ -42,40 +42,57 @@ const BOTTOM_SETBACK: int = 1
 const SEED: int = 20261006
 
 const GRASS: Array[Dictionary] = [
-	{"at": Vector2i(0, 0), "weight": 24},
-	{"at": Vector2i(1, 0), "weight": 6},
-	{"at": Vector2i(2, 0), "weight": 5},
-	{"at": Vector2i(3, 0), "weight": 4},
-	{"at": Vector2i(4, 0), "weight": 4},
+	{"at": Vector2i(0, 0), "weight": 20},
+	{"at": Vector2i(1, 0), "weight": 10},
+	{"at": Vector2i(2, 0), "weight": 8},
+	{"at": Vector2i(3, 0), "weight": 7},
+	{"at": Vector2i(4, 0), "weight": 7},
+]
+## Darker shaded forest-floor grass laid under the surrounding pine tree border.
+const SHADE_GRASS: Array[Dictionary] = [
+	{"at": Vector2i(5, 0), "weight": 12},
+	{"at": Vector2i(6, 0), "weight": 8},
+	{"at": Vector2i(7, 0), "weight": 6},
 ]
 
 ## Three-cell strips in the atlas: straight, one cell east, and one cell west.
 const TRAIL_WIDTH: int = 3
 const TRAIL_HEAD: int = 27
 const TRAIL_BENDS: Dictionary[int, int] = {
-	7: -1, 8: -1, 12: 1, 13: 1, 14: 1, 18: 1, 19: 1, 23: -1, 24: -1, 29: -1,
+	6: -1, 7: -1, 8: -1, 10: -1, 12: 1, 13: 1, 14: 1, 16: 1, 17: 1,
+	19: 1, 21: -1, 22: -1, 24: -1, 26: -1, 28: 1, 30: -1,
 }
-const GATE: Vector2i = Vector2i(0, 5)
+const GATE: Vector2i = Vector2i(0, 3)
+const GATE_SIZE: Vector2i = Vector2i(5, 4)
+const GATE_BASE: int = 116
 const GATE_ROW: int = BORDER - 1
 
 ## `base` is the trunk's row in the tile's own pixels; the tile is drawn so that
 ## row sits on its cell. `radius` is how close, in cells, another trunk may be.
 const TREES: Array[Dictionary] = [
-	{"at": Vector2i(0, 0), "size": Vector2i(2, 2), "base": 54, "radius": 0.55, "weight": 6},
-	{"at": Vector2i(2, 0), "size": Vector2i(2, 2), "base": 53, "radius": 0.55, "weight": 5},
-	{"at": Vector2i(0, 2), "size": Vector2i(4, 3), "base": 81, "radius": 1.1, "weight": 3},
+	{"at": Vector2i(0, 0), "size": Vector2i(2, 2), "base": 56, "radius": 0.38, "weight": 6},
+	{"at": Vector2i(2, 0), "size": Vector2i(2, 2), "base": 56, "radius": 0.38, "weight": 5},
+	{"at": Vector2i(4, 0), "size": Vector2i(4, 3), "base": 85, "radius": 0.78, "weight": 4},
 ]
 
-## Sparse tufts, low stones, and leaf litter. None collide.
-const DECOR: Array[Dictionary] = [
-	{"at": Vector2i(0, 0), "weight": 4},
-	{"at": Vector2i(1, 0), "weight": 4},
-	{"at": Vector2i(2, 0), "weight": 3},
-	{"at": Vector2i(3, 0), "weight": 3},
-	{"at": Vector2i(4, 0), "weight": 2},
-	{"at": Vector2i(5, 0), "weight": 1},
+## Chunky weathered blue-slate mossy boulders & rocky outcrops nestled along
+## the clearing perimeter and flanking the northern ruined archway.
+const BOULDERS: Array[Dictionary] = [
+	{"at": Vector2i(0, 7), "size": Vector2i(2, 2), "base": 55, "weight": 5},
+	{"at": Vector2i(2, 7), "size": Vector2i(3, 2), "base": 55, "weight": 4},
+	{"at": Vector2i(5, 3), "size": Vector2i(2, 3), "base": 85, "weight": 2},
 ]
-const DECOR_CHANCE: float = 0.09
+
+## Foliage tufts, clover, mossy stones, and fallen leaves. None collide.
+const DECOR: Array[Dictionary] = [
+	{"at": Vector2i(0, 0), "weight": 6},
+	{"at": Vector2i(1, 0), "weight": 5},
+	{"at": Vector2i(2, 0), "weight": 4},
+	{"at": Vector2i(3, 0), "weight": 3},
+	{"at": Vector2i(4, 0), "weight": 3},
+	{"at": Vector2i(5, 0), "weight": 2},
+]
+const DECOR_CHANCE: float = 0.20
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -123,6 +140,8 @@ func _build_tile_set() -> TileSet:
 	var floor_atlas: TileSetAtlasSource = atlases[Source.FLOOR]
 	for grass: Dictionary in GRASS:
 		floor_atlas.create_tile(grass["at"])
+	for shade: Dictionary in SHADE_GRASS:
+		floor_atlas.create_tile(shade["at"])
 	for y in range(1, 3):
 		for x in TRAIL_WIDTH * 3:
 			floor_atlas.create_tile(Vector2i(x, y))
@@ -130,7 +149,9 @@ func _build_tile_set() -> TileSet:
 	var nature_atlas: TileSetAtlasSource = atlases[Source.NATURE]
 	for tree: Dictionary in TREES:
 		_create_rooted_tile(nature_atlas, tree["at"], tree["size"], tree["base"])
-	_create_rooted_tile(nature_atlas, GATE, Vector2i(3, 2), 56)
+	for boulder: Dictionary in BOULDERS:
+		_create_rooted_tile(nature_atlas, boulder["at"], boulder["size"], boulder["base"])
+	_create_rooted_tile(nature_atlas, GATE, GATE_SIZE, GATE_BASE)
 
 	var detail_atlas: TileSetAtlasSource = atlases[Source.DETAIL]
 	for decor: Dictionary in DECOR:
@@ -165,6 +186,7 @@ func _build_arena(tile_set: TileSet) -> ArenaMap:
 	var trail: Dictionary[Vector2i, bool] = _paint_ground(ground, map)
 	_paint_decor(decor, map, trail)
 	_plant_trees(trees, map)
+	_place_boulders(trees, map)
 	trees.set_cell(Vector2i(TRAIL_HEAD + 1, GATE_ROW), Source.NATURE, GATE)
 	_add_bounds(arena)
 	return arena
@@ -183,6 +205,8 @@ func _add_layer(
 
 
 func _paint_ground(ground: TileMapLayer, map: Vector2i) -> Dictionary[Vector2i, bool]:
+	var clearing: Rect2i = Rect2i(Vector2i(BORDER, BORDER), FIELD)
+	var deep_border: Rect2i = Rect2i(Vector2i(BORDER - 1, BORDER - 1), FIELD + Vector2i(2, 2))
 	var start: int = TRAIL_HEAD
 	var trail: Dictionary[Vector2i, bool] = {}
 	for y in map.y:
@@ -195,6 +219,10 @@ func _paint_ground(ground: TileMapLayer, map: Vector2i) -> Dictionary[Vector2i, 
 			if y >= GATE_ROW and x >= left and x < left + TRAIL_WIDTH:
 				ground.set_cell(at, Source.FLOOR, Vector2i(strip + x - left, atlas_row))
 				trail[at] = true
+			elif not deep_border.has_point(at):
+				ground.set_cell(at, Source.FLOOR, _pick(SHADE_GRASS)["at"])
+			elif not clearing.has_point(at) and _rng.randf() < 0.45:
+				ground.set_cell(at, Source.FLOOR, _pick(SHADE_GRASS)["at"])
 			else:
 				ground.set_cell(at, Source.FLOOR, _pick(GRASS)["at"])
 		start += bend
@@ -221,7 +249,7 @@ func _plant_trees(trees: TileMapLayer, map: Vector2i) -> void:
 	for y in range(-1, map.y + 1):
 		for x in range(-1, map.x + 1):
 			var at: Vector2i = Vector2i(x, y)
-			if y >= GATE_ROW - 1 and y < BORDER and absi(x - (TRAIL_HEAD + 1)) <= 2:
+			if y >= GATE_ROW - 2 and y < BORDER and absi(x - (TRAIL_HEAD + 1)) <= 3:
 				continue
 			if not clearing.has_point(at):
 				candidates.append(at)
@@ -245,6 +273,31 @@ func _plant_trees(trees: TileMapLayer, map: Vector2i) -> void:
 			continue
 		trees.set_cell(at, Source.NATURE, tree["at"])
 		planted.append({"at": at, "radius": radius})
+
+
+## Nestle mossy weathered blue-slate boulders and rocky outcrops along the
+## clearing's forest border, keeping the playable kiting field completely open.
+func _place_boulders(trees: TileMapLayer, map: Vector2i) -> void:
+	var spots: Array[Dictionary] = [
+		# Flanking the northern ruined archway along the treeline
+		{"at": Vector2i(TRAIL_HEAD - 4, BORDER - 1), "atlas": Vector2i(2, 7)},
+		{"at": Vector2i(TRAIL_HEAD + 6, BORDER - 1), "atlas": Vector2i(0, 7)},
+		{"at": Vector2i(TRAIL_HEAD - 10, BORDER - 1), "atlas": Vector2i(0, 7)},
+		{"at": Vector2i(TRAIL_HEAD + 12, BORDER - 1), "atlas": Vector2i(2, 7)},
+		{"at": Vector2i(BORDER + 5, BORDER - 1), "atlas": Vector2i(5, 3)},
+		{"at": Vector2i(map.x - BORDER - 6, BORDER - 1), "atlas": Vector2i(5, 3)},
+		# Southern and side perimeter outcrops nestled at the tree edge
+		{"at": Vector2i(BORDER - 1, BORDER + 5), "atlas": Vector2i(0, 7)},
+		{"at": Vector2i(BORDER - 1, BORDER + 16), "atlas": Vector2i(2, 7)},
+		{"at": Vector2i(map.x - BORDER, BORDER + 7), "atlas": Vector2i(2, 7)},
+		{"at": Vector2i(map.x - BORDER, BORDER + 18), "atlas": Vector2i(0, 7)},
+		{"at": Vector2i(BORDER + 8, map.y - BORDER), "atlas": Vector2i(2, 7)},
+		{"at": Vector2i(TRAIL_HEAD - 6, map.y - BORDER), "atlas": Vector2i(0, 7)},
+		{"at": Vector2i(TRAIL_HEAD + 7, map.y - BORDER), "atlas": Vector2i(2, 7)},
+		{"at": Vector2i(map.x - BORDER - 9, map.y - BORDER), "atlas": Vector2i(0, 7)},
+	]
+	for spot: Dictionary in spots:
+		trees.set_cell(spot["at"], Source.NATURE, spot["atlas"])
 
 
 ## One wall per side, filling the tree line from the field's edge to the map's.

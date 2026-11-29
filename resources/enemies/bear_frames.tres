@@ -4,22 +4,22 @@
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_q2ctr"]
 atlas = ExtResource("1_d1c2x")
-region = Rect2(0, 0, 76, 76)
+region = Rect2(0, 0, 116, 116)
 filter_clip = true
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_iflo6"]
 atlas = ExtResource("1_d1c2x")
-region = Rect2(76, 0, 76, 76)
+region = Rect2(116, 0, 116, 116)
 filter_clip = true
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_8g8nm"]
 atlas = ExtResource("1_d1c2x")
-region = Rect2(152, 0, 76, 76)
+region = Rect2(232, 0, 116, 116)
 filter_clip = true
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_mvs3x"]
 atlas = ExtResource("1_d1c2x")
-region = Rect2(228, 0, 76, 76)
+region = Rect2(348, 0, 116, 116)
 filter_clip = true
 
 [resource]

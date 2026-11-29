@@ -1,10 +1,7 @@
-## One-shot tool: draws the 16x16 skill icons and the generic upgrade icons.
-## Run with:
-##   & $env:GODOT --headless --path . --script res://tools/build_skill_icons.gd
-## Each icon is a few shapes in a small palette; a one-pixel dark outline is
-## added around whatever is drawn. Safe to re-run: it rewrites every icon, so
-## change the drawing here rather than the PNGs. Then re-run the import
-## (--headless --path . --import) so the engine picks the PNGs up.
+## One-shot fallback tool for `bag_icon.png` (and historical procedural icons).
+## NOTE: The 20 skill icons under assets/sprites/ui/skill_icons/ and 4 upgrade
+## icons under assets/sprites/ui/upgrade_icons/ are now custom Briarwood Ink &
+## Brass pixel art. Do not run this script unless intentionally replacing them.
 extends SceneTree
 
 const SKILL_DIRECTORY: String = "res://assets/sprites/ui/skill_icons"
