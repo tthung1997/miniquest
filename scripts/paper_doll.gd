@@ -35,9 +35,6 @@ const HURT_TIME: float = 0.2
 ## Seconds spent toppling over, and then lying still before death_finished.
 const FALL_TIME: float = 0.45
 const FALL_HOLD: float = 0.4
-## How much of the rarity's glow brightness the aura behind the hero shows. The
-## aura is additive, so it needs to be softer than the glow behind an icon.
-const AURA_SHARE: float = 0.65
 
 ## Where the near hand is on each frame of each body clip, in pixels relative
 ## to the idle pose, facing right. Used as a fallback when a rig has no body
@@ -55,25 +52,26 @@ var _body_attack_clip: StringName = &""
 var _released: bool = false
 var _weapon_base_offset: Vector2 = Vector2.ZERO
 var _glow_rarity: RarityData = null
-var _glow_seconds: float = 0.0
+var _silhouette_material: ShaderMaterial = null
+var _silhouette_pixel_scale: Vector2 = Vector2.ZERO
 var _dying: bool = false
 var _hurt_tween: Tween = null
 var _death_tween: Tween = null
 
-@onready var _aura: Sprite2D = $Aura
-@onready var _body: AnimatedSprite2D = $Body
-@onready var _equipment: Node2D = $Equipment
-@onready var _hat: AnimatedSprite2D = $Equipment/Hat
-@onready var _shirt: AnimatedSprite2D = $Equipment/Shirt
-@onready var _pants: AnimatedSprite2D = $Equipment/Pants
-@onready var _boots_layer: AnimatedSprite2D = $Equipment/Boots
-@onready var _weapon_layer: AnimatedSprite2D = $Equipment/Weapon
+@onready var _motes: RarityMotes = $RarityMotes
+@onready var _silhouette: CanvasGroup = $Silhouette
+@onready var _body: AnimatedSprite2D = $Silhouette/Body
+@onready var _equipment: Node2D = $Silhouette/Equipment
+@onready var _hat: AnimatedSprite2D = $Silhouette/Equipment/Hat
+@onready var _shirt: AnimatedSprite2D = $Silhouette/Equipment/Shirt
+@onready var _pants: AnimatedSprite2D = $Silhouette/Equipment/Pants
+@onready var _boots_layer: AnimatedSprite2D = $Silhouette/Equipment/Boots
+@onready var _weapon_layer: AnimatedSprite2D = $Weapon
 
 
 func _ready() -> void:
 	_collect_layers()
 	_weapon_base_offset = _weapon_layer.offset
-	_aura.texture = RarityData.glow_texture()
 	_body.play(_locomotion_clip)
 
 	# Copy the body's frame on its own change signals rather than polling in
@@ -84,17 +82,18 @@ func _ready() -> void:
 	_body.animation_finished.connect(_on_body_animation_finished)
 	_weapon_layer.frame_changed.connect(_on_weapon_frame_changed)
 	_weapon_layer.animation_finished.connect(_on_weapon_animation_finished)
+	get_viewport().size_changed.connect(_sync_silhouette_scale)
 	_apply_armour()
 	_apply_boots()
 	_apply_weapon()
-	_refresh_glow()
+	_refresh_rarity_effect()
 	_sync_layers()
+	_sync_silhouette_scale.call_deferred()
 
 
-# Runs only while a pulsing glow needs animating; layers never use it.
-func _process(delta: float) -> void:
-	_glow_seconds += delta
-	_update_aura()
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSFORM_CHANGED:
+		_sync_silhouette_scale()
 
 
 ## Show `item`'s rolled pieces, or clear all three armour layers when null.
@@ -103,7 +102,7 @@ func wear_armour(item: ArmourItem) -> void:
 	_armour = item
 	if is_node_ready():
 		_apply_armour()
-		_refresh_glow()
+		_refresh_rarity_effect()
 		_sync_layers()
 
 
@@ -113,7 +112,7 @@ func wear_boots(item: BootsItem) -> void:
 	_boots = item
 	if is_node_ready():
 		_apply_boots()
-		_refresh_glow()
+		_refresh_rarity_effect()
 		_sync_layers()
 
 
@@ -124,7 +123,6 @@ func wield(item: WeaponItem) -> void:
 	if is_node_ready():
 		_end_attack()
 		_apply_weapon()
-		_refresh_glow()
 		_sync_layers()
 
 
@@ -198,6 +196,7 @@ func die() -> void:
 	_end_attack()
 	play(IDLE_CLIP)
 	_kill_tweens()
+	_motes.set_rarity(null)
 	modulate = Color.WHITE
 	var fallen: float = -PI / 2.0 if _facing_right else PI / 2.0
 	_death_tween = create_tween()
@@ -217,6 +216,8 @@ func revive() -> void:
 	_dying = false
 	rotation = 0.0
 	modulate = Color.WHITE
+	if is_node_ready():
+		_refresh_rarity_effect()
 
 
 ## Where the held weapon's attack effect or projectile appears, in this doll's
@@ -245,17 +246,22 @@ func is_facing_right() -> bool:
 	return _facing_right
 
 
-## Equipment layers are whatever AnimatedSprite2D nodes sit under Equipment, so
-## a slot can be added in the editor without touching this script.
+## Equipment layers are whatever AnimatedSprite2D nodes sit under Equipment
+## inside the composited Silhouette, plus the top-level Weapon layer drawn
+## above it.
 func _collect_layers() -> void:
 	_layers.clear()
 	for child: Node in _equipment.get_children():
 		if child is AnimatedSprite2D:
-			var layer: AnimatedSprite2D = child
-			# Layers must not run their own clock, or they drift against the body.
-			layer.stop()
-			layer.flip_h = not _facing_right
-			_layers.append(layer)
+			_register_layer(child)
+	_register_layer(_weapon_layer)
+
+
+func _register_layer(layer: AnimatedSprite2D) -> void:
+	# Layers must not run their own clock, or they drift against the body.
+	layer.stop()
+	layer.flip_h = not _facing_right
+	_layers.append(layer)
 
 
 func _kill_tweens() -> void:
@@ -285,33 +291,57 @@ func _apply_weapon() -> void:
 	var outline: Material = null
 	if _weapon != null:
 		outline = _weapon.get_rarity().get_outline_material()
-	# Only the weapon is outlined: it is the top layer, so its outline cannot
-	# paint over another layer's pixels.
+	# The weapon sits above the composited silhouette and keeps its own
+	# rarity outline independent of worn armour and boots.
 	_weapon_layer.material = outline
 
 
-## Glow behind the hero in the colour of the best rarity worn, pulsing when
-## that rarity does.
-func _refresh_glow() -> void:
+## Rim the composited hero silhouette (body, armour, boots) in the highest
+## worn non-weapon rarity's colour, adding rising pixel motes on pulsing tiers.
+func _refresh_rarity_effect() -> void:
 	var best: RarityData = null
-	for item: EquipmentItem in [_armour, _boots, _weapon]:
+	for item: EquipmentItem in [_armour, _boots]:
 		if item == null:
 			continue
 		var rarity: RarityData = item.get_rarity()
 		if best == null or rarity.order > best.order:
 			best = rarity
-	_glow_rarity = best
 	var glows: bool = best != null and best.glow_strength > 0.0
-	_aura.visible = glows
-	set_process(glows and best.glow_pulse)
 	if glows:
-		_update_aura()
+		if best != _glow_rarity or _silhouette_material == null:
+			_silhouette_material = best.create_silhouette_material()
+			_silhouette.material = _silhouette_material
+			_silhouette_pixel_scale = Vector2.ZERO
+		_glow_rarity = best
+		set_notify_transform(_silhouette_material != null)
+		_sync_silhouette_scale()
+		_motes.set_rarity(null if _dying else best)
+	else:
+		_glow_rarity = null
+		_silhouette_material = null
+		_silhouette.material = null
+		_silhouette_pixel_scale = Vector2.ZERO
+		set_notify_transform(false)
+		_motes.set_rarity(null)
 
 
-func _update_aura() -> void:
-	var glow: Color = _glow_rarity.color
-	glow.a = _glow_rarity.glow_at(_glow_seconds) * AURA_SHARE
-	_aura.modulate = glow
+## Keep the silhouette shader's 1-doll-pixel step aligned to the actual screen
+## pixel scale across 1x arena, 2x menus, and window stretching.
+func _sync_silhouette_scale() -> void:
+	if _silhouette_material == null or not is_inside_tree():
+		return
+	var viewport: Viewport = get_viewport()
+	if viewport == null:
+		return
+	var to_screen: Transform2D = (
+		viewport.get_final_transform() * _silhouette.get_global_transform_with_canvas()
+	)
+	var scale_px: Vector2 = Vector2(to_screen.x.length(), to_screen.y.length())
+	if scale_px.x <= 0.0 or scale_px.y <= 0.0:
+		return
+	if not scale_px.is_equal_approx(_silhouette_pixel_scale):
+		_silhouette_pixel_scale = scale_px
+		_silhouette_material.set_shader_parameter(&"pixel_scale", scale_px)
 
 
 func _sync_layers() -> void:

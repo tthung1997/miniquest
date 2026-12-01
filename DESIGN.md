@@ -353,13 +353,19 @@ Four slots, each with a distinct job so no two ever compete for the same stat:
   Common and gacha packs and merges give any rarity.
 - **Rarity is shown three ways.** Menus draw a frame in the rarity's colour
   around the item (none for Common, so a full inventory is not a wall of
-  borders), and the tooltip names the rarity. Behind the item sits a glow in the
-  same colour, drawn in a few hard bands to suit the pixel art; on the hero, the
-  glow is an aura behind the doll in the colour of the best rarity worn, and the
-  held weapon gets a one-pixel outline (`shaders/item_outline.gdshader`). Epic
-  and Legendary pulse. Only the weapon is outlined, since it is the top layer and
-  cannot paint over another. Glow is brightness, not a recolour: a plain recolour
-  of the art was tried first and did not read as special. It needs no new art.
+  borders), and the tooltip names the rarity. Behind menu icons sits a glow in
+  the same colour, drawn in a few hard bands to suit the pixel art
+  (`RarityData.glow_texture()`). On the hero, worn non-weapon gear (Armour and
+  Boots) composites the body and clothing layers through a `CanvasGroup` to
+  draw a crisp one-doll-pixel outer silhouette rim in the highest worn
+  non-weapon rarity's colour (`shaders/hero_rarity_outline.gdshader`) without
+  painting over interior layers, while the held weapon stays on top with its
+  own one-pixel outline (`shaders/item_outline.gdshader`). Uncommon and Rare
+  show a steady rim; Epic and Legendary pulse with a subtle upward sheen and
+  sparse rising pixel motes (`RarityMotes`), with Legendary adding a soft
+  second-pixel outer halo and occasional cross-glint sparks. Glow and rim are
+  additive/edge highlights, not a recolour: a plain recolour of the art was
+  tried first and did not read as special. It needs no new art.
 - One weapon slot only. Weapon proficiency lives in the scaling numbers.
 - **Rejected:** a secondary weapon slot. Alternating auto-attacks between two
   weapons felt fussy and the fantasy doesn't hold up.

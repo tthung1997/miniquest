@@ -11,6 +11,7 @@ const DIRECTORY: String = "res://resources/rarities"
 const FILE_SUFFIX: String = ".tres"
 const COMMON: StringName = &"common"
 const OUTLINE_SHADER_PATH: String = "res://shaders/item_outline.gdshader"
+const HERO_OUTLINE_SHADER_PATH: String = "res://shaders/hero_rarity_outline.gdshader"
 ## The glow texture's side in pixels, and how many bands it is drawn in. Few
 ## bands keep it crisp against the pixel art.
 const GLOW_SIZE: int = 24
@@ -19,6 +20,12 @@ const GLOW_BANDS: int = 4
 ## pulse: 0.3 dips to 70%.
 const PULSE_SPEED: float = 3.0
 const PULSE_DEPTH: float = 0.3
+## Glow strength endpoints used to scale hero silhouette rim intensity, sheen,
+## and outer halo across glowing tiers (Uncommon through Legendary).
+const RIM_STRENGTH_MIN: float = 0.35
+const RIM_STRENGTH_SPAN: float = 0.35
+const HALO_STRENGTH_MIN: float = 0.50
+const HALO_STRENGTH_SPAN: float = 0.20
 ## How strongly difficulty favours higher rarities: at full difficulty a rarity's
 ## weight is multiplied by 1 plus this for each step above Common. A placeholder.
 const DIFFICULTY_GAIN: float = 1.5
@@ -50,9 +57,10 @@ static var _glow_texture: ImageTexture = null
 ## Whether menus draw a frame around the item. Off for the plain rarity, so a
 ## full inventory is not a wall of borders.
 @export var framed: bool = true
-## How bright the glow behind the item and the hero is; 0 has none.
+## How bright the rarity glow (behind icons and on the hero's silhouette rim)
+## is; 0 has none.
 @export_range(0.0, 1.0, 0.05) var glow_strength: float = 0.0
-## Whether the glow slowly pulses.
+## Whether the glow slowly pulses and emits rising pixel motes on the hero.
 @export var glow_pulse: bool = false
 
 var _material: ShaderMaterial = null
@@ -166,6 +174,37 @@ func get_outline_material() -> ShaderMaterial:
 		_material.set_shader_parameter(&"pulse_depth", PULSE_DEPTH if glow_pulse else 0.0)
 		_material.set_shader_parameter(&"pulse_speed", PULSE_SPEED)
 	return _material
+
+
+## A per-doll material that draws a 1-doll-pixel outer silhouette rim on a
+## PaperDoll's CanvasGroup in this rarity's colour, or null when this rarity
+## has no glow. Returned fresh per caller because `pixel_scale` depends on each
+## doll's screen scale (1x in the arena, 2x in menus).
+func create_silhouette_material() -> ShaderMaterial:
+	if glow_strength <= 0.0:
+		return null
+	var shader: Shader = load(HERO_OUTLINE_SHADER_PATH) as Shader
+	if shader == null:
+		push_error("RarityData: cannot load %s." % HERO_OUTLINE_SHADER_PATH)
+		return null
+	var tier: float = clampf((glow_strength - RIM_STRENGTH_MIN) / RIM_STRENGTH_SPAN, 0.0, 1.0)
+	var rim_alpha: float = lerpf(0.68, 1.0, sqrt(tier))
+	var shimmer: float = lerpf(0.0, 0.55, tier)
+	var halo_alpha: float = 0.0
+	if glow_pulse:
+		var halo_t: float = clampf(
+			(glow_strength - HALO_STRENGTH_MIN) / HALO_STRENGTH_SPAN, 0.0, 1.0
+		)
+		halo_alpha = lerpf(0.08, 0.28, halo_t)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter(&"outline_color", color)
+	material.set_shader_parameter(&"rim_alpha", rim_alpha)
+	material.set_shader_parameter(&"pulse_depth", PULSE_DEPTH if glow_pulse else 0.0)
+	material.set_shader_parameter(&"pulse_speed", PULSE_SPEED)
+	material.set_shader_parameter(&"shimmer_strength", shimmer)
+	material.set_shader_parameter(&"halo_alpha", halo_alpha)
+	return material
 
 
 ## The glow's brightness `seconds` into a pulse: steady unless this rarity
