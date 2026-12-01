@@ -1,8 +1,9 @@
 class_name ArenaPreview
 extends Node
 ## Runs the arena with a throwaway hero wearing a weapon, armour and boots of
-## one rarity, so the rarity can be seen in play: the aura and the weapon
-## outline on the hero, and the glow on dropped items. Kills drop items often,
+## one rarity, so the rarity can be seen in play: the composited silhouette rim
+## and rising motes on the hero, the weapon outline, and the glow on dropped
+## items. Kills drop items often,
 ## at that same rarity, so the ground glow can be seen too; the quest's cap
 ## still limits a run to a few.
 ##
