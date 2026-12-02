@@ -22,6 +22,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/bag_icon.png" id="22_bag"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/hub_backdrop.png" id="23_backdrop"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/hub_alcove.png" id="24_alcove"]
+[ext_resource type="PackedScene" path="res://scenes/ui/quest_picker.tscn" id="25_quests"]
 
 [sub_resource type="ButtonGroup" id="ButtonGroup_view"]
 
@@ -94,7 +95,7 @@ color = Color(0.804, 0.776, 0.69, 0.35)
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 22)
 layout_mode = 2
-tooltip_text = "Start the arena run"
+tooltip_text = "Choose a quest to start"
 disabled = true
 text = "START QUEST"
 
@@ -364,6 +365,10 @@ layout_mode = 2
 
 [node name="ItemMenu" type="PopupMenu" parent="."]
 unique_name_in_owner = true
+
+[node name="QuestPicker" parent="." instance=ExtResource("25_quests")]
+unique_name_in_owner = true
+layout_mode = 1
 
 [node name="ConfirmDialog" parent="." instance=ExtResource("18_confirm")]
 unique_name_in_owner = true

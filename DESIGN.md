@@ -660,7 +660,10 @@ the hero came through.
 The player **picks the quest from a list**. Not randomised — it respects the
 player's time and lets them practise a specific mode.
 
-Only the arena exists at launch, so this matters from quest type 2 onward.
+**Start Quest** opens the list in the hub. Arena starts the Meadow run;
+Platformer is shown as **Coming Soon** and cannot be selected until it is ready.
+Back closes the list without changing the hero's staged stat points; choosing
+a quest still prompts about any staged points before leaving the hub.
 
 ## 8. Hub
 
