@@ -71,7 +71,7 @@ func _show_hub() -> void:
 		return
 	hub.show_hero(_hero)
 	hub.hero_changed.connect(_save_hero)
-	hub.quest_requested.connect(_show_arena_run)
+	hub.quest_requested.connect(_show_quest)
 	hub.store_requested.connect(_show_store)
 	hub.change_hero_requested.connect(_show_character_select)
 	_swap_to(hub)
@@ -102,6 +102,14 @@ func _show_gacha() -> void:
 	gacha.hero_changed.connect(_save_hero)
 	gacha.back_requested.connect(_show_store)
 	_swap_to(gacha)
+
+
+func _show_quest(quest: QuestPicker.QuestType) -> void:
+	match quest:
+		QuestPicker.QuestType.ARENA:
+			_show_arena_run()
+		_:
+			push_error("Main: no run scene is available for quest type %s." % quest)
 
 
 func _show_arena_run() -> void:

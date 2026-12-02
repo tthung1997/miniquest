@@ -19,7 +19,7 @@ extends Control
 ## can be sold from their right-click menu, with a confirmation for the
 ## rarer ones. Runs standalone with an unselected portrait.
 
-signal quest_requested
+signal quest_requested(quest: QuestPicker.QuestType)
 signal change_hero_requested
 signal store_requested
 ## The shown hero's equipment, inventory or stats changed and should be saved.
@@ -71,7 +71,9 @@ var _after_leave_choice: Callable = Callable()
 @onready var _boots_slot: ItemCell = %BootsSlot
 @onready var _accessory_slot: ItemCell = %AccessorySlot
 @onready var _stats_panel: StatsPanel = %StatsPanel
+@onready var _hub_content: MarginContainer = $Margin
 @onready var _quest_button: Button = %QuestButton
+@onready var _quest_picker: QuestPicker = %QuestPicker
 @onready var _change_hero_button: Button = %ChangeHeroButton
 @onready var _inventory_button: Button = %InventoryButton
 @onready var _skills_button: Button = %SkillsButton
@@ -88,6 +90,8 @@ func _ready() -> void:
 	_stage.custom_minimum_size.y = STAGE_HEIGHT * doll_scale
 	_stage.resized.connect(_place_doll)
 	_quest_button.pressed.connect(_on_quest_pressed)
+	_quest_picker.closed.connect(_on_quest_picker_closed)
+	_quest_picker.quest_chosen.connect(_on_quest_chosen)
 	_change_hero_button.pressed.connect(_on_change_hero_pressed)
 	_gold_button.pressed.connect(_on_store_pressed)
 	_gold_button.mouse_entered.connect(_set_gold_hover.bind(true))
@@ -377,7 +381,18 @@ func _on_cell_item_dropped(cell: ItemCell, item: EquipmentItem) -> void:
 
 
 func _on_quest_pressed() -> void:
-	_leave(_request_quest)
+	_hub_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	_quest_picker.open()
+
+
+func _on_quest_picker_closed() -> void:
+	_hub_content.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	_quest_button.grab_focus()
+
+
+func _on_quest_chosen(quest: QuestPicker.QuestType) -> void:
+	_on_quest_picker_closed()
+	_leave(_request_quest.bind(quest))
 
 
 func _on_change_hero_pressed() -> void:
@@ -435,8 +450,8 @@ func _request_store() -> void:
 	store_requested.emit()
 
 
-func _request_quest() -> void:
-	quest_requested.emit()
+func _request_quest(quest: QuestPicker.QuestType) -> void:
+	quest_requested.emit(quest)
 
 
 func _request_change_hero() -> void:
