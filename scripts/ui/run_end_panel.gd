@@ -2,7 +2,7 @@ class_name RunEndPanel
 extends Control
 ## The panel shown when a run ends: how it went and what it earned.
 ##
-## It only displays a RunResult and reports Continue; banking the result and
+## It only displays the result and reports Continue; banking the result and
 ## leaving the run are the owner's business. Must keep processing while the
 ## tree is paused, so whoever instances it sets its process mode to Always.
 
@@ -25,7 +25,6 @@ func _ready() -> void:
 
 
 func show_result(result: RunResult) -> void:
-	_title.text = TITLES[result.outcome]
 	var clock: String = "%s / %s" % [
 		RunResult.clock(result.time_survived), RunResult.clock(result.duration)
 	]
@@ -52,6 +51,20 @@ func show_result(result: RunResult) -> void:
 		)
 	if result.level_after > result.level_before:
 		lines.append("LEVEL UP!    Lv %d to %d" % [result.level_before, result.level_after])
-	_details.text = "\n".join(lines)
+	_show_summary(TITLES[result.outcome], "\n".join(lines))
+
+
+func show_climb(title: String, elapsed: float, duration: float, highest_ledge: int) -> void:
+	_show_summary(
+		title,
+		"Time    %s / %s\nHighest ledge    %d" % [
+			RunResult.clock(elapsed), RunResult.clock(duration), highest_ledge
+		],
+	)
+
+
+func _show_summary(title: String, details: String) -> void:
+	_title.text = title
+	_details.text = details
 	show()
 	_continue_button.grab_focus()

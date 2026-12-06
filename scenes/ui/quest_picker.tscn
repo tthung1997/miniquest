@@ -61,8 +61,7 @@ text = "ARENA"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 28)
 layout_mode = 2
-disabled = true
-text = "PLATFORMER - COMING SOON"
+text = "PLATFORMER"
 
 [node name="BackButton" type="Button" parent="Center/Panel/Plate/Choices"]
 unique_name_in_owner = true

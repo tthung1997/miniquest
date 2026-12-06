@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_hero.gd" id="1_hero"]
+[ext_resource type="PackedScene" path="res://scenes/paper_doll.tscn" id="2_doll"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hero"]
+size = Vector2(18, 36)
+
+[node name="PlatformerHero" type="CharacterBody2D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_hero")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, -18)
+shape = SubResource("RectangleShape2D_hero")
+
+[node name="PaperDoll" parent="." instance=ExtResource("2_doll")]

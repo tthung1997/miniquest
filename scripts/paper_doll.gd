@@ -137,6 +137,16 @@ func play(clip: StringName) -> void:
 		_body.play(clip)
 
 
+## Hold a locomotion frame without desynchronizing the worn equipment.
+func pose(clip: StringName, frame: int) -> void:
+	if _attacking:
+		return
+	_body.play(clip)
+	_body.pause()
+	_body.set_frame_and_progress(frame, 0.0)
+	_sync_layers()
+
+
 ## Play the held weapon's attack once, from the start. When the body carries a
 ## matching `attack_<family>` clip, the entire rig (body, armour, boots, weapon)
 ## plays on the body's clock and resumes locomotion when finished. Returns false

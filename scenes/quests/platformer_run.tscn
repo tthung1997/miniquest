@@ -1,0 +1,124 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_run.gd" id="1_run"]
+[ext_resource type="Texture2D" path="res://assets/sprites/platformer/briarwood_depths.svg" id="2_art"]
+[ext_resource type="PackedScene" path="res://scenes/quests/platformer_hero.tscn" id="3_hero"]
+[ext_resource type="Theme" path="res://resources/ui/wood_theme.tres" id="4_theme"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/run_end_panel.tscn" id="6_end"]
+
+[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_left"]
+normal = Vector2(1, 0)
+
+[sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_right"]
+normal = Vector2(-1, 0)
+
+[node name="PlatformerRun" type="Node2D"]
+script = ExtResource("1_run")
+
+[node name="Backdrop" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Forest" type="TextureRect" parent="Backdrop"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_art")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(12, 0)
+shape = SubResource("WorldBoundaryShape2D_left")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(628, 0)
+shape = SubResource("WorldBoundaryShape2D_right")
+
+[node name="Ledges" type="Node2D" parent="."]
+
+[node name="Hero" parent="." instance=ExtResource("3_hero")]
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(320, 180)
+process_callback = 0
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="Clock" type="Timer" parent="."]
+one_shot = true
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Top" type="MarginContainer" parent="Hud"]
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("4_theme")
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+
+[node name="Strip" type="HBoxContainer" parent="Hud/Top"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ScorePlate" type="PanelContainer" parent="Hud/Top/Strip"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"InteriorPanel"
+
+[node name="Score" type="Label" parent="Hud/Top/Strip/ScorePlate"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "HIGHEST LEDGE   0"
+
+[node name="Spacer" type="Control" parent="Hud/Top/Strip"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TimePlate" type="PanelContainer" parent="Hud/Top/Strip"]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"InteriorPanel"
+
+[node name="Time" type="Label" parent="Hud/Top/Strip/TimePlate"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+text = "3:00"
+horizontal_alignment = 1
+
+[node name="Controls" type="Label" parent="Hud"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -36.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+theme = ExtResource("4_theme")
+text = "Keep climbing: ledges crumble from below.
+A / D or Left / Right: Move    W / Up: Jump    Esc: Pause"
+horizontal_alignment = 1
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 2
+
+[node name="PauseMenu" parent="Overlay" instance=ExtResource("5_pause")]
+unique_name_in_owner = true
+
+[node name="EndPanel" parent="Overlay" instance=ExtResource("6_end")]
+unique_name_in_owner = true
