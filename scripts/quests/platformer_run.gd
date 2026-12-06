@@ -118,8 +118,8 @@ func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
 		if beat >= RECOVERY_INTERVAL - 3:
 			combination = smoothstep(COMBINATIONS_START, COURSE_RAMP_END, index)
 
-	var min_width: float = 112.0 if recovery else lerpf(92.0, 32.0, precision)
-	var max_width: float = lerpf(140.0, 54.0, precision) - 12.0 * combination
+	var min_width: float = 112.0 if recovery else lerpf(92.0, 32.0, precision) - 4.0 * combination
+	var max_width: float = lerpf(140.0, 54.0, precision) - 18.0 * combination
 	ledge.surface_width = 2.0 * roundf(_course_rng.randf_range(min_width, max_width) * 0.5)
 
 	var rise: int = _course_rng.randi_range(

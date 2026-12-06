@@ -665,9 +665,10 @@ Platformer starts a three-minute Briarwood climb scored by the highest ledge
 landed on. Use A/D or Left/Right to move and hold W or Up for a full jump.
 The first 40 ledges are forgiving. Landings then narrow and the gaps between
 ledge edges grow, rewarding takeoff near the edge rather than from the center.
-Past ledge 220, harder jumps appear in short sequences with wide recovery
-ledges between them. Jump geometry stops tightening at ledge 320, but the
-route keeps varying. Ledges crumble from the bottom up on a clock, even when
+Past ledge 220, harder jumps appear in short sequences with landings as narrow
+as 28 pixels and wide recovery ledges between them. Jump geometry stops
+tightening at ledge 320, but the route keeps varying. Ledges crumble from the
+bottom up on a clock, even when
 the hero is standing still. Each ledge flashes before losing collision and
 fading; there is less time between crumbles
 as the hero climbs higher. Falling into the void ends the run early; neither

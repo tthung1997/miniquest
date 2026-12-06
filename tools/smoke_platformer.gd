@@ -65,6 +65,7 @@ func _test_climb_and_fall() -> void:
 	var opening: Vector3 = Vector3.ZERO
 	var finale: Vector3 = Vector3.ZERO
 	var precision_jumps: int = 0
+	var tight_landings: int = 0
 	await _frames(8)
 
 	for target_index: int in range(1, high_index + 1):
@@ -81,6 +82,8 @@ func _test_climb_and_fall() -> void:
 			finale += dimensions
 			if target.surface_width <= 42.0 and gap >= 65.0:
 				precision_jumps += 1
+			if target.surface_width < 32.0:
+				tight_landings += 1
 		if target_index >= 120 and target_index % 7 == 0:
 			_expect(target.surface_width >= 112.0 and shift <= 64.0, "Recovery ledge too tight.")
 		var collision: CollisionShape2D = target.get_node("CollisionShape2D")
@@ -103,6 +106,7 @@ func _test_climb_and_fall() -> void:
 			"Late ledges should have smaller landing areas and wider edge-to-edge gaps.",
 		)
 		_expect(precision_jumps >= 14, "The final stretch should combine narrow and wide-gap jumps.")
+		_expect(tight_landings >= 4, "The final stretch should include ledges narrower than 32 px.")
 
 	_expect(score.text.ends_with(str(high_index)), "The HUD should show the highest actual landing.")
 	await _expect_quick_crumbles(ledges, high_index)
