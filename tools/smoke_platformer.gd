@@ -53,17 +53,18 @@ func _test_idle_crumble() -> void:
 
 func _test_climb_and_fall() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
-	run.duration_seconds = 300 # The route check waits to center the hero after each landing.
+	run.duration_seconds = 480 # The bot centers each landing before lining up the next jump.
 	root.add_child(run)
 	run.show_hero(HeroData.create("Climb smoke"))
 	var hero: PlatformerHero = run.get_node("Hero")
 	hero.ledge_landed.connect(_on_ledge_landed)
 	var ledges: Node2D = run.get_node("Ledges")
 	var score: Label = run.get_node("%Score")
-	var high_index: int = 280
+	var high_index: int = 330
 	var previous: PlatformerLedge = ledges.get_child(0)
 	var opening: Vector3 = Vector3.ZERO
 	var finale: Vector3 = Vector3.ZERO
+	var precision_jumps: int = 0
 	await _frames(8)
 
 	for target_index: int in range(1, high_index + 1):
@@ -71,17 +72,17 @@ func _test_climb_and_fall() -> void:
 		if target == null:
 			_expect(false, "Ledge %d was not generated in time." % target_index)
 			break
-		var dimensions := Vector3(
-			target.surface_width,
-			absf(target.position.x - previous.position.x),
-			previous.position.y - target.position.y,
-		)
+		var shift: float = absf(target.position.x - previous.position.x)
+		var gap: float = shift - (target.surface_width + previous.surface_width) * 0.5
+		var dimensions := Vector3(target.surface_width, gap, previous.position.y - target.position.y)
 		if target_index <= 40:
 			opening += dimensions
-		elif target_index > 240:
+		elif target_index > high_index - 40:
 			finale += dimensions
+			if target.surface_width <= 42.0 and gap >= 65.0:
+				precision_jumps += 1
 		if target_index >= 120 and target_index % 7 == 0:
-			_expect(dimensions.x >= 112.0 and dimensions.y <= 64.0, "Recovery ledge too tight.")
+			_expect(target.surface_width >= 112.0 and shift <= 64.0, "Recovery ledge too tight.")
 		var collision: CollisionShape2D = target.get_node("CollisionShape2D")
 		var shape: RectangleShape2D = collision.shape
 		var art: NinePatchRect = target.get_node("Art")
@@ -89,7 +90,7 @@ func _test_climb_and_fall() -> void:
 			shape.size.x == target.surface_width and art.size.x == shape.size.x + 4.0,
 			"Each ledge's collision must match its walkable art.",
 		)
-		await _jump_to(hero, target.position.x, target_index)
+		await _jump_to(hero, previous, target)
 		if _last_landing != target_index:
 			_expect(false, "The hero could not land on ledge %d." % target_index)
 			break
@@ -98,14 +99,18 @@ func _test_climb_and_fall() -> void:
 	if _last_landing == high_index:
 		var change: Vector3 = (finale - opening) / 40.0
 		_expect(
-			change.x < -20.0 and change.y > 12.0 and change.z > 4.0,
-			"Late ledges should be substantially narrower, farther apart and higher.",
+			change.x < -50.0 and change.y > 75.0 and change.z > 4.0,
+			"Late ledges should have smaller landing areas and wider edge-to-edge gaps.",
 		)
+		_expect(precision_jumps >= 14, "The final stretch should combine narrow and wide-gap jumps.")
 
 	_expect(score.text.ends_with(str(high_index)), "The HUD should show the highest actual landing.")
 	await _expect_quick_crumbles(ledges, high_index)
-	await _frames(300)
 	var panel: RunEndPanel = run.get_node("%EndPanel")
+	for frame: int in range(540):
+		if panel.visible:
+			break
+		await physics_frame
 	var title: Label = panel.get_node("%Title")
 	var details: Label = panel.get_node("%Details")
 	_expect(panel.visible and title.text == "FELL INTO THE VOID", "A deep fall should end the run.")
@@ -136,10 +141,21 @@ func _test_countdown() -> void:
 	await process_frame
 
 
-func _jump_to(hero: PlatformerHero, target_x: float, index: int) -> void:
-	var action: StringName = &"move_right" if target_x > hero.position.x else &"move_left"
+func _jump_to(hero: PlatformerHero, source: PlatformerLedge, target: PlatformerLedge) -> void:
+	var target_x: float = target.position.x
+	var index: int = target.height_index
+	var direction: float = signf(target_x - hero.position.x)
+	var action: StringName = &"move_right" if direction > 0.0 else &"move_left"
 	var key: Key = KEY_W if index == 1 else (KEY_UP if index == 2 else KEY_NONE)
 	Input.action_press(action)
+	if absf(target_x - hero.position.x) > 90.0:
+		# Long jumps need a takeoff near the ledge's edge, not from its center.
+		var launch_x: float = source.position.x + direction * (source.surface_width * 0.5 - 12.0)
+		for step: int in range(26):
+			if direction * (launch_x - hero.position.x) <= 1.0 or not hero.is_on_floor():
+				break
+			await physics_frame
+		_expect(hero.is_on_floor(), "Ledge %d should allow a grounded takeoff." % index)
 	if key != KEY_NONE:
 		_set_key(key, true)
 	else:
