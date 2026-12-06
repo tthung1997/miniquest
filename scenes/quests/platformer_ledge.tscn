@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_ledge.gd" id="1_ledge"]
+[ext_resource type="Texture2D" path="res://assets/sprites/platformer/briarwood_ledge.svg" id="2_art"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge"]
+size = Vector2(92, 12)
+
+[node name="PlatformerLedge" type="StaticBody2D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_ledge")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, 12)
+texture = ExtResource("2_art")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(0, 6)
+shape = SubResource("RectangleShape2D_ledge")
+one_way_collision = true

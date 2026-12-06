@@ -12,6 +12,7 @@ extends Node
 @export var store_scene: PackedScene
 @export var gacha_scene: PackedScene
 @export var arena_run_scene: PackedScene
+@export var platformer_run_scene: PackedScene
 
 var _current: Node = null
 var _slot: int = -1
@@ -26,8 +27,9 @@ func _ready() -> void:
 		or store_scene == null
 		or gacha_scene == null
 		or arena_run_scene == null
+		or platformer_run_scene == null
 	):
-		push_error("Main: TitleScreen, CharacterSelect, Hub, Store, Gacha and ArenaRun are required.")
+		push_error("Main: title, character select, hub, store, gacha and both quests are required.")
 		return
 	_show_title_screen()
 
@@ -108,6 +110,8 @@ func _show_quest(quest: QuestPicker.QuestType) -> void:
 	match quest:
 		QuestPicker.QuestType.ARENA:
 			_show_arena_run()
+		QuestPicker.QuestType.PLATFORMER:
+			_show_platformer_run()
 		_:
 			push_error("Main: no run scene is available for quest type %s." % quest)
 
@@ -119,6 +123,17 @@ func _show_arena_run() -> void:
 		run.free()
 		return
 	run.finished.connect(_on_run_finished)
+	_swap_to(run)
+	run.show_hero(_hero)
+
+
+func _show_platformer_run() -> void:
+	var run: Node = platformer_run_scene.instantiate()
+	if run is not PlatformerRun:
+		push_error("Main: platformer_run_scene must have a PlatformerRun root.")
+		run.free()
+		return
+	run.finished.connect(_show_hub)
 	_swap_to(run)
 	run.show_hero(_hero)
 

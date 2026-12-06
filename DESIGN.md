@@ -661,7 +661,14 @@ The player **picks the quest from a list**. Not randomised — it respects the
 player's time and lets them practise a specific mode.
 
 **Start Quest** opens the list in the hub. Arena starts the Meadow run;
-Platformer is shown as **Coming Soon** and cannot be selected until it is ready.
+Platformer starts a three-minute Briarwood climb scored by the highest ledge
+landed on. Use A/D or Left/Right to move and hold Space for a full jump.
+When the hero reaches a new highest ledge, anything more than two ledges below
+it flashes before turning non-solid and fading. The warning gets shorter the
+higher the hero climbs. Falling into the void ends the run early; neither
+ending changes the hero's progress or equipment.
+The shaft backdrop and mossy ledges are original SVGs authored with Gemini Neon.
+
 Back closes the list without changing the hero's staged stat points; choosing
 a quest still prompts about any staged points before leaving the hub.
 
@@ -931,10 +938,10 @@ In:
 - Item and gold drops with pickup, in all four equipment kinds.
 - Gacha packs, the store and selling (section 5.7).
 - Hub with hero, equipment and start-quest.
+- Platformer run: timed vertical climb, quickening ledge crumble and a score summary.
 - Save with three hero slots.
 
 Out until later:
-- Platformer quest type.
 - Tier-3 class advancements.
 - Hardcore heroes.
 - Audio.

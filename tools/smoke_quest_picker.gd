@@ -47,10 +47,10 @@ func _test_quest_picker() -> void:
 	await process_frame
 	_expect(picker.visible and not confirm.visible, "Start Quest should open the picker first.")
 	_expect(root.gui_get_focus_owner() == arena, "Arena should have initial focus.")
-	_click(platformer)
-	_expect(picker.visible and hub.is_inside_tree(), "Clicking Platformer must not start a run.")
 	_press_key(KEY_TAB)
-	_expect(root.gui_get_focus_owner() == back, "Tab should skip Platformer and focus Back.")
+	_expect(root.gui_get_focus_owner() == platformer, "Tab should focus Platformer.")
+	_press_key(KEY_TAB)
+	_expect(root.gui_get_focus_owner() == back, "Tab should then focus Back.")
 	_press_key(KEY_TAB)
 	_expect(root.gui_get_focus_owner() == arena, "Tab should wrap within the picker.")
 
@@ -65,17 +65,42 @@ func _test_quest_picker() -> void:
 	_expect(not picker.visible and hub.is_inside_tree(), "Back should close the picker.")
 
 	_press_key(KEY_ENTER)
-	_press_key(KEY_ENTER)
-	_expect(not picker.visible and confirm.visible, "Choosing Arena should prompt about points.")
+	_click(platformer)
+	_expect(not picker.visible and confirm.visible, "Choosing Platformer should prompt about points.")
 	_press_key(KEY_ENTER) # The existing prompt focuses Discard, so this never saves.
 	await process_frame
-	_expect(current_scene.get_child(0) is ArenaRun, "Confirming should launch the Arena run.")
+	var run: Node = current_scene.get_child(0)
+	if run is not PlatformerRun:
+		_expect(false, "Confirming should launch the Platformer run.")
+		return
+	_press_key(KEY_ESCAPE)
+	var pause_menu: PauseMenu = run.get_node("%PauseMenu")
+	_expect(paused and pause_menu.visible, "Escape should pause the platformer.")
+	pause_menu.retreat_requested.emit()
+	var end_panel: RunEndPanel = run.get_node("%EndPanel")
+	_expect(end_panel.visible, "Retreat should show the results.")
+	_click(end_panel.get_node("%ContinueButton"))
+	await process_frame
+
+	var returned: Node = current_scene.get_child(0)
+	if returned is not Hub:
+		_expect(false, "Continue should return from Platformer to the hub.")
+		return
+	_expect(not paused, "The hub should not inherit the run's pause.")
+	_click(returned.get_node("%QuestButton"))
+	var returned_picker: QuestPicker = returned.get_node("%QuestPicker")
+	await process_frame
+	_expect(returned_picker.visible, "Start Quest should reopen after the platformer.")
+	_click(returned_picker.get_node("%ArenaButton"))
+	await process_frame
+	_expect(current_scene.get_child(0) is ArenaRun, "Choosing Arena should still launch it.")
 
 
 func _press_key(code: Key) -> void:
 	var event := InputEventKey.new()
 	event.device = InputEvent.DEVICE_ID_KEYBOARD
 	event.keycode = code
+	event.physical_keycode = code
 	_send_press(event)
 
 
