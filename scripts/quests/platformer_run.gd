@@ -5,22 +5,31 @@ extends Node2D
 signal finished
 
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
-const LEDGE_X: Array[float] = [124.0, 224.0, 330.0, 440.0, 528.0, 424.0, 322.0, 208.0]
-const LEDGE_RISE: float = 48.0
-const START_Y: float = 200.0
+const START: Vector2 = Vector2(124, 200)
+const LEDGE_WIDTHS: Array[int] = [52, 68, 92, 112, 140]
+const LEDGE_RISES: Array[int] = [42, 46, 52, 58, 60]
+# A full jump from rest can travel about 95 px by the time it descends 60 px.
+const LEDGE_SHIFTS: Array[int] = [28, 48, 72, 86, 104]
+const COURSE_LEFT: float = 90.0
+const COURSE_RIGHT: float = 550.0
 const CAMERA_LEAD: float = 20.0
 const LOOKAHEAD: int = 5
-const SAFE_LEDGES_BELOW: int = 2
-const FALL_DISTANCE: float = LEDGE_RISE * float(SAFE_LEDGES_BELOW + 1) + 24.0
+const FALL_DISTANCE: float = 168.0
 
 @export_range(1, 600) var duration_seconds: int = 180
-@export_range(0.1, 2.0, 0.05) var first_warning_seconds: float = 0.75
-@export_range(0.1, 2.0, 0.05) var minimum_warning_seconds: float = 0.25
-@export_range(1, 100) var warning_ramp_ledges: int = 24
+@export var course_seed: int = 4826
+@export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
+@export_range(1.0, 8.0, 0.05) var minimum_crumble_interval: float = 1.15
+@export_range(1, 100) var crumble_ramp_ledges: int = 24
 
 var _highest: int = 0
+var _highest_y: float = START.y
 var _built_through: int = -1
+var _last_built_position: Vector2 = START
+var _course_direction: float = 1.0
+var _course_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_retirement: int = 0
+var _crumble_progress: float = 0.0
 var _ledges: Dictionary[int, PlatformerLedge] = {}
 var _ending: bool = false
 var _displayed_seconds: int = -1
@@ -36,8 +45,9 @@ var _displayed_seconds: int = -1
 
 
 func _ready() -> void:
+	_course_rng.seed = course_seed
 	_build_through(LOOKAHEAD)
-	_hero.position = _ledge_position(0) + Vector2.UP
+	_hero.position = START + Vector2.UP
 	_hero.ledge_landed.connect(_on_ledge_landed)
 	_clock.timeout.connect(_end.bind("TIME UP"))
 	_pause_menu.resume_requested.connect(_resume)
@@ -52,9 +62,11 @@ func _process(_delta: float) -> void:
 	_update_clock()
 
 
-func _physics_process(_delta: float) -> void:
-	if _hero.position.y > _ledge_position(_highest).y + FALL_DISTANCE:
+func _physics_process(delta: float) -> void:
+	if _hero.position.y > _highest_y + FALL_DISTANCE:
 		_end("FELL INTO THE VOID")
+		return
+	_advance_crumble(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -73,35 +85,68 @@ func show_hero(data: HeroData) -> void:
 	_hero.show_hero(data)
 
 
-func _ledge_position(index: int) -> Vector2:
-	return Vector2(LEDGE_X[index % LEDGE_X.size()], START_Y - LEDGE_RISE * index)
-
-
 func _build_through(last_index: int) -> void:
 	for index: int in range(_built_through + 1, last_index + 1):
 		var ledge: PlatformerLedge = LEDGE_SCENE.instantiate()
-		ledge.position = _ledge_position(index)
+		if index == 0:
+			ledge.surface_width = 140.0
+		else:
+			_last_built_position = _next_ledge_position()
+			ledge.surface_width = LEDGE_WIDTHS[_course_rng.randi_range(0, LEDGE_WIDTHS.size() - 1)]
+		ledge.position = _last_built_position
 		ledge.height_index = index
 		_ledges[index] = ledge
 		_ledges_root.add_child(ledge)
 	_built_through = last_index
 
 
+func _next_ledge_position() -> Vector2:
+	var rise: int = LEDGE_RISES[_course_rng.randi_range(0, LEDGE_RISES.size() - 1)]
+	var shift: int = LEDGE_SHIFTS[_course_rng.randi_range(0, LEDGE_SHIFTS.size() - 1)]
+	if _course_rng.randf() < 0.22:
+		_course_direction *= -1.0
+	var x: float = _last_built_position.x + shift * _course_direction
+	if x < COURSE_LEFT or x > COURSE_RIGHT:
+		_course_direction *= -1.0
+		x = _last_built_position.x + shift * _course_direction
+	return Vector2(x, _last_built_position.y - rise)
+
+
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	if ledge.height_index <= _highest:
 		return
 	_highest = ledge.height_index
-	_camera.position.y = ledge.position.y - CAMERA_LEAD
+	_highest_y = ledge.position.y
+	_camera.position.y = _highest_y - CAMERA_LEAD
 	_score_label.text = "HIGHEST LEDGE   %d" % _highest
 	_build_through(_highest + LOOKAHEAD)
-	if _next_retirement >= _highest - SAFE_LEDGES_BELOW:
-		return
-	var ramp: float = minf(1.0, float(_highest - SAFE_LEDGES_BELOW - 1) / warning_ramp_ledges)
-	var warning: float = lerpf(first_warning_seconds, minimum_warning_seconds, ramp)
-	while _next_retirement < _highest - SAFE_LEDGES_BELOW:
-		_ledges[_next_retirement].retire(warning)
-		_ledges.erase(_next_retirement)
-		_next_retirement += 1
+	# Below the death boundary, a ledge is already unreachable. Don't spend
+	# countdown ticks on off-screen ledges while the hero waits above them.
+	var screen_bottom: float = (get_canvas_transform().affine_inverse() * get_viewport_rect().end).y
+	var discard_below: float = maxf(_highest_y + FALL_DISTANCE, screen_bottom)
+	while _next_retirement < _highest:
+		var oldest: PlatformerLedge = _ledges[_next_retirement]
+		if oldest.position.y <= discard_below:
+			break
+		_remove_oldest().queue_free()
+
+
+func _advance_crumble(delta: float) -> void:
+	var ramp: float = minf(1.0, float(_highest) / crumble_ramp_ledges)
+	var interval: float = lerpf(
+		starting_crumble_interval, minf(starting_crumble_interval, minimum_crumble_interval), ramp
+	)
+	_crumble_progress = minf(1.0, _crumble_progress + delta / interval)
+	if _crumble_progress >= 1.0 and _next_retirement <= _highest:
+		_crumble_progress = 0.0
+		_remove_oldest().retire()
+
+
+func _remove_oldest() -> PlatformerLedge:
+	var ledge: PlatformerLedge = _ledges[_next_retirement]
+	_ledges.erase(_next_retirement)
+	_next_retirement += 1
+	return ledge
 
 
 func _update_clock() -> void:

@@ -3,21 +3,31 @@ extends StaticBody2D
 ## A one-way ledge that warns before it stops supporting the hero.
 
 const FADE_TIME: float = 0.2
+const WARNING_TIME: float = 0.6
 const WARNING_TINT: Color = Color(1.0, 0.65, 0.42)
 
 var height_index: int = 0
+var surface_width: float = 92.0
 
-@onready var _sprite: Sprite2D = $Sprite
+@onready var _art: NinePatchRect = $Art
 @onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
-func retire(warning_time: float) -> void:
+func _ready() -> void:
+	var shape: RectangleShape2D = _collision.shape
+	shape.size.x = surface_width
+	# The original art's walkable top begins two pixels in from each edge.
+	_art.size.x = surface_width + 4.0
+	_art.position.x = -_art.size.x * 0.5
+
+
+func retire() -> void:
 	var crumble: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	crumble.tween_property(_sprite, "modulate", WARNING_TINT, warning_time * 0.25)
-	crumble.tween_property(_sprite, "modulate", Color.WHITE, warning_time * 0.25)
-	crumble.tween_property(_sprite, "modulate", WARNING_TINT, warning_time * 0.5)
+	crumble.tween_property(_art, "modulate", WARNING_TINT, WARNING_TIME * 0.25)
+	crumble.tween_property(_art, "modulate", Color.WHITE, WARNING_TIME * 0.25)
+	crumble.tween_property(_art, "modulate", WARNING_TINT, WARNING_TIME * 0.5)
 	crumble.tween_callback(_disable_collision)
-	crumble.tween_property(_sprite, "modulate:a", 0.0, FADE_TIME)
+	crumble.tween_property(_art, "modulate:a", 0.0, FADE_TIME)
 	crumble.tween_callback(queue_free)
 
 

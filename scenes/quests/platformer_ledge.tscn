@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/platformer/briarwood_ledge.svg" id="2_art"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_ledge"]
+resource_local_to_scene = true
 size = Vector2(92, 12)
 
 [node name="PlatformerLedge" type="StaticBody2D"]
@@ -11,9 +12,15 @@ collision_layer = 1
 collision_mask = 0
 script = ExtResource("1_ledge")
 
-[node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, 12)
+[node name="Art" type="NinePatchRect" parent="."]
+offset_left = -48.0
+offset_right = 48.0
+offset_bottom = 24.0
+mouse_filter = 2
 texture = ExtResource("2_art")
+patch_margin_left = 16
+patch_margin_right = 16
+axis_stretch_horizontal = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, 6)

@@ -662,10 +662,11 @@ player's time and lets them practise a specific mode.
 
 **Start Quest** opens the list in the hub. Arena starts the Meadow run;
 Platformer starts a three-minute Briarwood climb scored by the highest ledge
-landed on. Use A/D or Left/Right to move and hold Space for a full jump.
-When the hero reaches a new highest ledge, anything more than two ledges below
-it flashes before turning non-solid and fading. The warning gets shorter the
-higher the hero climbs. Falling into the void ends the run early; neither
+landed on. Use A/D or Left/Right to move and hold W or Up for a full jump.
+The route mixes ledge widths, horizontal gaps and jump heights. Ledges crumble
+from the bottom up on a clock, even when the hero is standing still. Each ledge
+flashes before losing collision and fading; there is less time between crumbles
+as the hero climbs higher. Falling into the void ends the run early; neither
 ending changes the hero's progress or equipment.
 The shaft backdrop and mossy ledges are original SVGs authored with Gemini Neon.
 

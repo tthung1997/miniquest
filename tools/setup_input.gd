@@ -17,7 +17,7 @@ func _init() -> void:
 	_add_action("skill_3", [KEY_3])
 	_add_action("skill_4", [KEY_4])
 	_add_action("toggle_auto_cast", [KEY_TAB])
-	_add_action("jump", [KEY_SPACE])
+	_add_action("jump", [KEY_W, KEY_UP])
 
 	var err := ProjectSettings.save()
 	if err == OK:
