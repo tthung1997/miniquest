@@ -53,17 +53,17 @@ func _test_idle_crumble() -> void:
 
 func _test_climb_and_fall() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.duration_seconds = 300 # The route check waits to center the hero after each landing.
 	root.add_child(run)
 	run.show_hero(HeroData.create("Climb smoke"))
 	var hero: PlatformerHero = run.get_node("Hero")
 	hero.ledge_landed.connect(_on_ledge_landed)
 	var ledges: Node2D = run.get_node("Ledges")
 	var score: Label = run.get_node("%Score")
-	var high_index: int = run.crumble_ramp_ledges
+	var high_index: int = 280
 	var previous: PlatformerLedge = ledges.get_child(0)
-	var widths: Dictionary[float, bool] = {}
-	var rises: Dictionary[float, bool] = {}
-	var shifts: Dictionary[float, bool] = {}
+	var opening: Vector3 = Vector3.ZERO
+	var finale: Vector3 = Vector3.ZERO
 	await _frames(8)
 
 	for target_index: int in range(1, high_index + 1):
@@ -71,9 +71,17 @@ func _test_climb_and_fall() -> void:
 		if target == null:
 			_expect(false, "Ledge %d was not generated in time." % target_index)
 			break
-		widths[target.surface_width] = true
-		rises[previous.position.y - target.position.y] = true
-		shifts[target.position.x - previous.position.x] = true
+		var dimensions := Vector3(
+			target.surface_width,
+			absf(target.position.x - previous.position.x),
+			previous.position.y - target.position.y,
+		)
+		if target_index <= 40:
+			opening += dimensions
+		elif target_index > 240:
+			finale += dimensions
+		if target_index >= 120 and target_index % 7 == 0:
+			_expect(dimensions.x >= 112.0 and dimensions.y <= 64.0, "Recovery ledge too tight.")
 		var collision: CollisionShape2D = target.get_node("CollisionShape2D")
 		var shape: RectangleShape2D = collision.shape
 		var art: NinePatchRect = target.get_node("Art")
@@ -87,10 +95,12 @@ func _test_climb_and_fall() -> void:
 			break
 		previous = target
 
-	_expect(
-		widths.size() >= 3 and rises.size() >= 3 and shifts.size() >= 4,
-		"The route should mix widths, rise heights and horizontal shifts.",
-	)
+	if _last_landing == high_index:
+		var change: Vector3 = (finale - opening) / 40.0
+		_expect(
+			change.x < -20.0 and change.y > 12.0 and change.z > 4.0,
+			"Late ledges should be substantially narrower, farther apart and higher.",
+		)
 
 	_expect(score.text.ends_with(str(high_index)), "The HUD should show the highest actual landing.")
 	await _expect_quick_crumbles(ledges, high_index)

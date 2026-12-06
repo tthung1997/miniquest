@@ -6,10 +6,11 @@ signal finished
 
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
 const START: Vector2 = Vector2(124, 200)
-const LEDGE_WIDTHS: Array[int] = [52, 68, 92, 112, 140]
-const LEDGE_RISES: Array[int] = [42, 46, 52, 58, 60]
-# A full jump from rest can travel about 95 px by the time it descends 60 px.
-const LEDGE_SHIFTS: Array[int] = [28, 48, 72, 86, 104]
+const WARMUP_END: int = 40
+const TRAVERSE_START: int = 120
+const COMBINATIONS_START: int = 220
+const COURSE_RAMP_END: int = 280
+const RECOVERY_INTERVAL: int = 7
 const COURSE_LEFT: float = 90.0
 const COURSE_RIGHT: float = 550.0
 const CAMERA_LEAD: float = 20.0
@@ -91,8 +92,7 @@ func _build_through(last_index: int) -> void:
 		if index == 0:
 			ledge.surface_width = 140.0
 		else:
-			_last_built_position = _next_ledge_position()
-			ledge.surface_width = LEDGE_WIDTHS[_course_rng.randi_range(0, LEDGE_WIDTHS.size() - 1)]
+			_place_next_ledge(ledge, index)
 		ledge.position = _last_built_position
 		ledge.height_index = index
 		_ledges[index] = ledge
@@ -100,16 +100,39 @@ func _build_through(last_index: int) -> void:
 	_built_through = last_index
 
 
-func _next_ledge_position() -> Vector2:
-	var rise: int = LEDGE_RISES[_course_rng.randi_range(0, LEDGE_RISES.size() - 1)]
-	var shift: int = LEDGE_SHIFTS[_course_rng.randi_range(0, LEDGE_SHIFTS.size() - 1)]
-	if _course_rng.randf() < 0.22:
+func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
+	var beat: int = index % RECOVERY_INTERVAL
+	var recovery: bool = index >= TRAVERSE_START and beat == 0
+	var precision: float = 0.0
+	var traverse: float = 0.0
+	var combination: float = 0.0
+	if not recovery:
+		precision = smoothstep(WARMUP_END, COMBINATIONS_START, index)
+		traverse = smoothstep(TRAVERSE_START, COURSE_RAMP_END, index)
+		if beat >= RECOVERY_INTERVAL - 3:
+			combination = smoothstep(COMBINATIONS_START, COURSE_RAMP_END, index)
+
+	var min_width: float = 112.0 if recovery else lerpf(92.0, 52.0, precision)
+	var max_width: float = lerpf(140.0, 92.0, precision) - 12.0 * combination
+	ledge.surface_width = 2.0 * roundf(_course_rng.randf_range(min_width, max_width) * 0.5)
+
+	var rise: int = _course_rng.randi_range(
+		roundi(lerpf(42.0, 50.0, traverse)), roundi(lerpf(50.0, 60.0, traverse))
+	)
+	# The higher the landing, the less time the hero has to travel sideways.
+	var reach_limit: float = 112.0 - 1.25 * maxf(0.0, rise - 48.0)
+	var max_shift: float = 64.0 if recovery else lerpf(82.0, 112.0, traverse)
+	var shift: int = _course_rng.randi_range(
+		roundi(lerpf(32.0, 68.0, traverse) + 10.0 * combination),
+		floori(minf(max_shift, reach_limit)),
+	)
+	if _course_rng.randf() < lerpf(0.18, 0.48, traverse):
 		_course_direction *= -1.0
 	var x: float = _last_built_position.x + shift * _course_direction
 	if x < COURSE_LEFT or x > COURSE_RIGHT:
 		_course_direction *= -1.0
 		x = _last_built_position.x + shift * _course_direction
-	return Vector2(x, _last_built_position.y - rise)
+	_last_built_position = Vector2(x, _last_built_position.y - rise)
 
 
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
