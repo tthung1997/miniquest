@@ -17,7 +17,12 @@ func _ready() -> void:
 	var shape: RectangleShape2D = _collision.shape
 	shape.size.x = surface_width
 	# The original art's walkable top begins two pixels in from each edge.
-	_art.size.x = surface_width + 4.0
+	var art_width: float = surface_width + 4.0
+	if art_width < _art.patch_margin_left + _art.patch_margin_right:
+		var margin: int = floori(art_width * 0.5) - 1
+		_art.patch_margin_left = margin
+		_art.patch_margin_right = margin
+	_art.size.x = art_width
 	_art.position.x = -_art.size.x * 0.5
 
 
