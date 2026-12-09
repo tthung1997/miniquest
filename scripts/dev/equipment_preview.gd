@@ -17,7 +17,7 @@ extends Node2D
 const IDLE_CLIP: StringName = &"idle"
 const WALK_CLIP: StringName = &"walk"
 const CLIPS: Array[StringName] = [
-	IDLE_CLIP, WALK_CLIP, &"attack_sword", &"attack_crossbow", &"attack_wand"
+	IDLE_CLIP, WALK_CLIP, &"attack_sword", &"attack_crossbow", &"attack_wand", &"death"
 ]
 const BACKDROPS: Array[Color] = [
 	Color(0.11, 0.12, 0.15),

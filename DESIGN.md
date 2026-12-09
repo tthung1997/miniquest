@@ -761,13 +761,20 @@ exists in this form and reads well, and because the cost is contained:
   than redrawn. It is held in the near hand, pointing the way the hero faces,
   on the top layer; each frame redraws the body's fist over the grip, so the
   hand holds it without a separate hand layer and the weapon swings with it.
-- **The body's animation set covers locomotion and per-weapon-family attacks:**
-  `idle` (1 frame), `walk` (4 frames), and three 3-frame attack clips —
-  `attack_sword`, `attack_crossbow`, and `attack_wand` (10 fps, non-looping).
-  Hurt and death remain whole-doll effects and shaders rather than new body
-  frames: a hit flashes the whole doll red; death topples it backwards away
-  from its facing so every layer falls together and holds there until the
-  results panel opens.
+- **The body's animation set covers locomotion, per-weapon-family attacks, and
+  death:** `idle` (1 frame), `walk` (4 frames), three 3-frame attack clips —
+  `attack_sword`, `attack_crossbow`, and `attack_wand` (10 fps, non-looping) —
+  and a 4-frame `death` clip (7.5 fps, non-looping: hit recoil, one-knee drop,
+  forward collapse onto hands, and prone rest). Hurt remains a brief
+  whole-doll red flash; death plays the frame-by-frame `death` clip across the
+  body and every worn layer (hats, shirts, pants, boots, and dropped weapons)
+  on one clock at crisp unrotated pixel density, paired with a brief impact
+  flash, rarity rim fade-out, and a Briarwood ground-dust and spirit-wisp puff
+  (`assets/sprites/effects/hero_death_puff.png`), then holds the fallen pose
+  until the results panel opens. Defeated enemies pause on a warm white-gold
+  impact squash, dissolve through an ordered 4×4 Bayer-dither ember shader
+  (`shaders/enemy_death_dissolve.gdshader`), and burst into a Briarwood twilight
+  smoke-and-ember puff (`assets/sprites/effects/enemy_death_puff.png`).
 - **Full-body weapon attacks driven on one clock.** When `PaperDoll.attack()`
   fires, the body plays `attack_<family>` (`attack_sword`: overhead wind-up,
   forward lunge strike, low follow-through; `attack_crossbow`: braced level aim,

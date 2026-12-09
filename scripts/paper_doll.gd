@@ -26,15 +26,22 @@ signal death_finished
 
 const IDLE_CLIP: StringName = &"idle"
 const WALK_CLIP: StringName = &"walk"
+const DEATH_CLIP: StringName = &"death"
 const ATTACK_CLIP: StringName = &"attack"
 const ATTACK_PREFIX: String = "attack_"
-## Hurt and death are effects on the whole doll, not body frames, so every layer
-## goes through them together without being redrawn (DESIGN.md section 9.2).
+## Hurt remains a brief whole-doll tint; death plays the rig's frame-by-frame
+## `death` clip with a Briarwood impact flash, rim fade, and ground dust puff
+## (DESIGN.md section 9.2).
 const HURT_TINT: Color = Color(1.0, 0.3, 0.3)
 const HURT_TIME: float = 0.2
-## Seconds spent toppling over, and then lying still before death_finished.
-const FALL_TIME: float = 0.45
-const FALL_HOLD: float = 0.4
+const DEATH_FLASH_TINT: Color = Color(1.35, 0.55, 0.55)
+const DEATH_SETTLED_TINT: Color = Color(0.90, 0.88, 0.94)
+const DEATH_FLASH_TIME: float = 0.16
+const DEATH_RIM_FADE_TIME: float = 0.35
+const DEATH_IMPACT_FRAME: int = 2
+## Seconds spent lying still after the death clip finishes before death_finished.
+const FALL_HOLD: float = 0.45
+const DEATH_PUFF_SCENE: PackedScene = preload("res://scenes/effects/hero_death_puff.tscn")
 
 ## Where the near hand is on each frame of each body clip, in pixels relative
 ## to the idle pose, facing right. Used as a fallback when a rig has no body
@@ -53,8 +60,12 @@ var _released: bool = false
 var _weapon_base_offset: Vector2 = Vector2.ZERO
 var _glow_rarity: RarityData = null
 var _silhouette_material: ShaderMaterial = null
+var _silhouette_base_rim: float = 0.0
+var _silhouette_base_halo: float = 0.0
 var _silhouette_pixel_scale: Vector2 = Vector2.ZERO
 var _dying: bool = false
+var _death_puff_spawned: bool = false
+var _death_puff: Node2D = null
 var _hurt_tween: Tween = null
 var _death_tween: Tween = null
 
@@ -127,10 +138,12 @@ func wield(item: WeaponItem) -> void:
 
 
 ## Play `clip` on the body; the equipment layers follow it. Calling this during
-## a body attack updates the locomotion clip to resume once the attack finishes
-## without cancelling the swing mid-frame.
+## a body attack or death updates the locomotion clip to resume afterward
+## without interrupting the active clip.
 func play(clip: StringName) -> void:
 	_locomotion_clip = clip
+	if _dying:
+		return
 	if _attacking and _body_attack_clip != &"":
 		return
 	if _body.animation != clip or not _body.is_playing():
@@ -139,7 +152,7 @@ func play(clip: StringName) -> void:
 
 ## Hold a locomotion frame without desynchronizing the worn equipment.
 func pose(clip: StringName, frame: int) -> void:
-	if _attacking:
+	if _attacking or _dying:
 		return
 	_body.play(clip)
 	_body.pause()
@@ -150,8 +163,11 @@ func pose(clip: StringName, frame: int) -> void:
 ## Play the held weapon's attack once, from the start. When the body carries a
 ## matching `attack_<family>` clip, the entire rig (body, armour, boots, weapon)
 ## plays on the body's clock and resumes locomotion when finished. Returns false
-## and does nothing when no weapon is held or it has no attack clip.
+## and does nothing when no weapon is held, the doll is dying, or it has no
+## attack clip.
 func attack() -> bool:
+	if _dying:
+		return false
 	var weapon: WeaponData = _held_weapon()
 	if weapon == null:
 		return false
@@ -197,21 +213,38 @@ func hurt() -> void:
 	_hurt_tween.tween_property(self, "modulate", Color.WHITE, HURT_TIME)
 
 
-## Topple the doll backwards, away from the way it faces, then hold there and
-## emit death_finished. It stays down until revive().
+## Play the rig's frame-by-frame death collapse with a brief impact flash,
+## fading rarity rim, and ground dust puff, then hold the fallen pose before
+## emitting death_finished. Stays down until revive().
 func die() -> void:
 	if _dying:
 		return
 	_dying = true
+	_death_puff_spawned = false
 	_end_attack()
-	play(IDLE_CLIP)
 	_kill_tweens()
+	_clear_death_puff()
 	_motes.set_rarity(null)
-	modulate = Color.WHITE
-	var fallen: float = -PI / 2.0 if _facing_right else PI / 2.0
+	rotation = 0.0
+	modulate = DEATH_FLASH_TINT
 	_death_tween = create_tween()
-	_death_tween.tween_property(self, "rotation", fallen, FALL_TIME) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_death_tween.set_parallel(true)
+	_death_tween.tween_property(self, "modulate", DEATH_SETTLED_TINT, DEATH_FLASH_TIME)
+	if _silhouette_material != null:
+		_death_tween.tween_method(
+			_set_silhouette_rim_scale, 1.0, 0.0, DEATH_RIM_FADE_TIME
+		)
+	_death_tween.set_parallel(false)
+
+	var body_frames: SpriteFrames = _body.sprite_frames
+	if body_frames != null and body_frames.has_animation(DEATH_CLIP):
+		_body.stop()
+		_body.play(DEATH_CLIP)
+		_sync_layers()
+		_check_death_impact()
+		return
+
+	_body.play(IDLE_CLIP)
 	_death_tween.tween_interval(FALL_HOLD)
 	_death_tween.tween_callback(death_finished.emit)
 
@@ -223,11 +256,16 @@ func is_dying() -> bool:
 ## Stand the doll back up after die(), or cut a hurt flash short.
 func revive() -> void:
 	_kill_tweens()
+	_clear_death_puff()
 	_dying = false
+	_death_puff_spawned = false
 	rotation = 0.0
 	modulate = Color.WHITE
 	if is_node_ready():
+		_set_silhouette_rim_scale(1.0)
 		_refresh_rarity_effect()
+		_body.play(_locomotion_clip)
+		_sync_layers()
 
 
 ## Where the held weapon's attack effect or projectile appears, in this doll's
@@ -321,7 +359,17 @@ func _refresh_rarity_effect() -> void:
 		if best != _glow_rarity or _silhouette_material == null:
 			_silhouette_material = best.create_silhouette_material()
 			_silhouette.material = _silhouette_material
+			_silhouette_base_rim = (
+				float(_silhouette_material.get_shader_parameter(&"rim_alpha"))
+				if _silhouette_material != null else 0.0
+			)
+			_silhouette_base_halo = (
+				float(_silhouette_material.get_shader_parameter(&"halo_alpha"))
+				if _silhouette_material != null else 0.0
+			)
 			_silhouette_pixel_scale = Vector2.ZERO
+		if _dying:
+			_set_silhouette_rim_scale(0.0)
 		_glow_rarity = best
 		set_notify_transform(_silhouette_material != null)
 		_sync_silhouette_scale()
@@ -329,10 +377,19 @@ func _refresh_rarity_effect() -> void:
 	else:
 		_glow_rarity = null
 		_silhouette_material = null
+		_silhouette_base_rim = 0.0
+		_silhouette_base_halo = 0.0
 		_silhouette.material = null
 		_silhouette_pixel_scale = Vector2.ZERO
 		set_notify_transform(false)
 		_motes.set_rarity(null)
+
+
+func _set_silhouette_rim_scale(factor: float) -> void:
+	if _silhouette_material == null:
+		return
+	_silhouette_material.set_shader_parameter(&"rim_alpha", _silhouette_base_rim * factor)
+	_silhouette_material.set_shader_parameter(&"halo_alpha", _silhouette_base_halo * factor)
 
 
 ## Keep the silhouette shader's 1-doll-pixel step aligned to the actual screen
@@ -378,6 +435,8 @@ func _sync_layers() -> void:
 			_check_release()
 		else:
 			_place_weapon()
+	elif _dying and _body.animation == DEATH_CLIP:
+		_check_death_impact()
 
 
 func _held_weapon() -> WeaponData:
@@ -410,8 +469,43 @@ func _on_weapon_frame_changed() -> void:
 
 
 func _on_body_animation_finished() -> void:
+	if _dying and _body.animation == DEATH_CLIP:
+		_check_death_impact()
+		_body.pause()
+		var last_frame: int = maxi(_body.sprite_frames.get_frame_count(DEATH_CLIP) - 1, 0)
+		_body.set_frame_and_progress(last_frame, 0.0)
+		_sync_layers()
+		_kill_tweens()
+		modulate = DEATH_SETTLED_TINT
+		_set_silhouette_rim_scale(0.0)
+		_death_tween = create_tween()
+		_death_tween.tween_interval(FALL_HOLD)
+		_death_tween.tween_callback(death_finished.emit)
+		return
 	if _attacking and _body_attack_clip != &"" and _body.animation == _body_attack_clip:
 		_end_attack()
+
+
+func _check_death_impact() -> void:
+	if _death_puff_spawned or _body.frame < DEATH_IMPACT_FRAME:
+		return
+	_death_puff_spawned = true
+	var puff: Node = DEATH_PUFF_SCENE.instantiate()
+	if puff is not Node2D:
+		push_error("PaperDoll: hero_death_puff scene is not a Node2D.")
+		puff.free()
+		return
+	var node: Node2D = puff
+	if not _facing_right:
+		node.scale.x = -1.0
+	_death_puff = node
+	add_child(node)
+
+
+func _clear_death_puff() -> void:
+	if _death_puff != null and is_instance_valid(_death_puff):
+		_death_puff.queue_free()
+	_death_puff = null
 
 
 func _on_weapon_animation_finished() -> void:

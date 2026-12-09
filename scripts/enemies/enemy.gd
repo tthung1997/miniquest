@@ -19,10 +19,18 @@ const BODY_CENTER: Vector2 = Vector2(0.0, -12.0)
 const STOP_DISTANCE: float = 2.0
 const HIT_FLASH: Color = Color(3.0, 3.0, 3.0)
 const HIT_FLASH_TIME: float = 0.08
-const FADE_TIME: float = 0.25
+const DEATH_FLASH: Color = Color(2.4, 2.1, 1.7)
+const DEATH_FLASH_TIME: float = 0.07
+const DEATH_DISSOLVE_TIME: float = 0.28
+const ELITE_DISSOLVE_TIME: float = 0.42
+const DEATH_PUFF_HOLD: float = 0.40
+const DEATH_SQUASH: Vector2 = Vector2(1.14, 0.86)
+const DEATH_SETTLE_SCALE: Vector2 = Vector2(0.94, 0.92)
 ## Subtle warm highlight paired with the ember outline shader during windup.
 const WINDUP_TINT: Color = Color(1.08, 0.96, 0.88)
 const CHARGE_OUTLINE_SHADER: Shader = preload("res://shaders/charge_outline.gdshader")
+const DEATH_DISSOLVE_SHADER: Shader = preload("res://shaders/enemy_death_dissolve.gdshader")
+const DEATH_PUFF_SCENE: PackedScene = preload("res://scenes/effects/enemy_death_puff.tscn")
 const KNOCKBACK_TIME: float = 0.1
 const ELITE_KNOCKBACK_SCALE: float = 0.35
 const FLYING_SHADOW_OFFSET_Y: float = 4.0
@@ -249,17 +257,62 @@ func _on_health_died() -> void:
 	velocity = Vector2.ZERO
 	if _charge_phase != ChargePhase.CHASE:
 		_finish_charge()
-	# Out of reach of every shot and scan from here on, while it fades.
+	# Out of reach of every shot and scan from here on, while it dissolves.
 	set_deferred(&"collision_layer", 0)
 	_contact.set_deferred(&"monitoring", false)
 	died.emit(self)
 
 	if _flash != null:
 		_flash.kill()
-	var fade: Tween = create_tween()
-	fade.set_parallel(true)
-	fade.tween_property(_sprite, "modulate", Color(1.0, 1.0, 1.0, 0.0), FADE_TIME)
+	_sprite.pause()
+	_spawn_death_puff()
+
+	var dissolve_material: ShaderMaterial = ShaderMaterial.new()
+	dissolve_material.shader = DEATH_DISSOLVE_SHADER
+	dissolve_material.set_shader_parameter(&"progress", 0.0)
+	_sprite.material = dissolve_material
+	_sprite.modulate = DEATH_FLASH
+	_sprite.scale = DEATH_SQUASH
+
+	var dissolve_time: float = ELITE_DISSOLVE_TIME if data.is_elite else DEATH_DISSOLVE_TIME
+	var dissolve_delay: float = DEATH_FLASH_TIME * 0.5
+	var hold_tail: float = maxf(DEATH_PUFF_HOLD - (dissolve_delay + dissolve_time), 0.0)
+	var death_tween: Tween = create_tween()
+	death_tween.set_parallel(true)
+	death_tween.tween_property(_sprite, "modulate", Color.WHITE, DEATH_FLASH_TIME)
+	death_tween.tween_property(_sprite, "scale", DEATH_SETTLE_SCALE, DEATH_FLASH_TIME) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	death_tween.tween_method(
+		func(value: float) -> void:
+			dissolve_material.set_shader_parameter(&"progress", value),
+		0.0,
+		1.0,
+		dissolve_time,
+	).set_delay(dissolve_delay).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	if _shadow != null:
-		fade.tween_property(_shadow, "modulate", Color(1.0, 1.0, 1.0, 0.0), FADE_TIME)
-	fade.set_parallel(false)
-	fade.tween_callback(queue_free)
+		death_tween.tween_property(
+			_shadow, "modulate", Color(1.0, 1.0, 1.0, 0.0), dissolve_time
+		).set_delay(dissolve_delay)
+		death_tween.tween_property(
+			_shadow, "scale", _shadow.scale * 0.4, dissolve_time
+		).set_delay(dissolve_delay)
+	death_tween.set_parallel(false)
+	if hold_tail > 0.0:
+		death_tween.tween_interval(hold_tail)
+	death_tween.tween_callback(queue_free)
+
+
+func _spawn_death_puff() -> void:
+	var puff: Node = DEATH_PUFF_SCENE.instantiate()
+	if puff is not Node2D:
+		push_error("Enemy: enemy_death_puff scene is not a Node2D.")
+		puff.free()
+		return
+	var node: Node2D = puff
+	var scale_factor: float = data.body_scale if data != null else 1.0
+	node.position = Vector2(0.0, _sprite.position.y * 0.65)
+	var puff_scale: float = maxf(scale_factor, 1.0)
+	if data != null and data.is_elite:
+		puff_scale = maxf(puff_scale, 1.65)
+	node.scale = Vector2.ONE * puff_scale
+	add_child(node)
