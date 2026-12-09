@@ -42,6 +42,7 @@ const EFFECT_CLIP: StringName = &"default"
 const CLIPS: Array[Dictionary] = [
 	{"name": &"idle", "fps": 1.0, "loop": true},
 	{"name": &"walk", "fps": 8.0, "loop": true},
+	{"name": &"death", "fps": 7.5, "loop": false},
 ]
 ## Per-weapon-family body attack clips shared by the body, armour, and boots.
 ## Weapons keep a single family-aligned "attack" clip in LAYER_CLIPS instead of
@@ -62,6 +63,8 @@ const EFFECTS: Array[Dictionary] = [
 	{"name": "crossbow_bolt", "fps": 1.0, "loop": true},
 	{"name": "magic_bolt", "fps": 12.0, "loop": true},
 	{"name": "magic_burst", "fps": 14.0, "loop": false},
+	{"name": "hero_death_puff", "fps": 12.0, "loop": false},
+	{"name": "enemy_death_puff", "fps": 15.0, "loop": false},
 	{"name": "skills/whirl", "fps": 14.0, "loop": false},
 	{"name": "skills/second_wind", "fps": 12.0, "loop": false},
 	{"name": "skills/cleave", "fps": 15.0, "loop": false},

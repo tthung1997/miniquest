@@ -1,0 +1,53 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/effects/hero_death_puff.png" id="1_ku3q0"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_p2uac"]
+atlas = ExtResource("1_ku3q0")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4dgb5"]
+atlas = ExtResource("1_ku3q0")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ptpg1"]
+atlas = ExtResource("1_ku3q0")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2svcq"]
+atlas = ExtResource("1_ku3q0")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cgp3l"]
+atlas = ExtResource("1_ku3q0")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g0cot"]
+atlas = ExtResource("1_ku3q0")
+region = Rect2(320, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_p2uac")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4dgb5")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ptpg1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_2svcq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cgp3l")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_g0cot")
+}],
+"loop": 0,
+"name": &"default",
+"speed": 12.0
+}]

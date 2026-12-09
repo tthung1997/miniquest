@@ -1,69 +1,75 @@
 [gd_resource type="SpriteFrames" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_attack.png" id="1_lf58c"]
-[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_idle.png" id="2_km204"]
-[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_walk.png" id="3_ihp4k"]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_8uyb0"]
-atlas = ExtResource("1_lf58c")
-region = Rect2(0, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_n33h5"]
-atlas = ExtResource("1_lf58c")
-region = Rect2(64, 0, 64, 64)
+[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_attack.png" id="1_km204"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_death.png" id="2_ihp4k"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_idle.png" id="3_8uyb0"]
+[ext_resource type="Texture2D" path="res://assets/sprites/chibi/equipment/weapon/wand_walk.png" id="4_n33h5"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6fba7"]
-atlas = ExtResource("1_lf58c")
-region = Rect2(128, 0, 64, 64)
+atlas = ExtResource("1_km204")
+region = Rect2(0, 0, 64, 64)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_1u5dk"]
-atlas = ExtResource("2_km204")
-region = Rect2(0, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_8ue2k"]
-atlas = ExtResource("3_ihp4k")
-region = Rect2(0, 0, 64, 64)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_gulo7"]
-atlas = ExtResource("3_ihp4k")
+atlas = ExtResource("1_km204")
 region = Rect2(64, 0, 64, 64)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_mgeil"]
-atlas = ExtResource("3_ihp4k")
+[sub_resource type="AtlasTexture" id="AtlasTexture_8ue2k"]
+atlas = ExtResource("1_km204")
 region = Rect2(128, 0, 64, 64)
 
+[sub_resource type="AtlasTexture" id="AtlasTexture_gulo7"]
+atlas = ExtResource("2_ihp4k")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_mgeil"]
+atlas = ExtResource("2_ihp4k")
+region = Rect2(64, 0, 64, 64)
+
 [sub_resource type="AtlasTexture" id="AtlasTexture_rphra"]
-atlas = ExtResource("3_ihp4k")
+atlas = ExtResource("2_ihp4k")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_nsbby"]
+atlas = ExtResource("2_ihp4k")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_348a7"]
+atlas = ExtResource("3_8uyb0")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_c6dr7"]
+atlas = ExtResource("4_n33h5")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_up6fq"]
+atlas = ExtResource("4_n33h5")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_k1kdi"]
+atlas = ExtResource("4_n33h5")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4jei4"]
+atlas = ExtResource("4_n33h5")
 region = Rect2(192, 0, 64, 64)
 
 [resource]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_8uyb0")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_n33h5")
-}, {
-"duration": 1.0,
 "texture": SubResource("AtlasTexture_6fba7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1u5dk")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8ue2k")
 }],
 "loop": 0,
 "name": &"attack",
 "speed": 10.0
 }, {
 "frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_1u5dk")
-}],
-"loop": 1,
-"name": &"idle",
-"speed": 1.0
-}, {
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_8ue2k")
-}, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_gulo7")
 }, {
@@ -72,6 +78,34 @@ animations = [{
 }, {
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_rphra")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_nsbby")
+}],
+"loop": 0,
+"name": &"death",
+"speed": 7.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_348a7")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_c6dr7")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_up6fq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_k1kdi")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4jei4")
 }],
 "loop": 1,
 "name": &"walk",

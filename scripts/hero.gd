@@ -263,7 +263,6 @@ func attack(aim_at: Vector2 = Vector2.INF) -> bool:
 func _physics_process(delta: float) -> void:
 	if _dead:
 		velocity = Vector2.ZERO
-		_update_animation()
 		return
 
 	buffs.tick(delta)
