@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PlatformerLandmarkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_landmark_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://assets/sprites/platformer/landmarks/wayfarer_shrine.svg" id="2_art"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"wayfarer_shrine"
+display_name = "Wayfarer's Shrine"
+milestone_level = 50
+platform_width = 132.0
+texture = ExtResource("2_art")
+accent_color = Color(0.96, 0.78, 0.41, 1)

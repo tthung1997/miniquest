@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_landmark.gd" id="1_landmark"]
+[ext_resource type="Theme" path="res://resources/ui/wood_theme.tres" id="2_theme"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_plaque"]
+content_margin_left = 5.0
+content_margin_top = 1.0
+content_margin_right = 5.0
+content_margin_bottom = 2.0
+bg_color = Color(0.086, 0.106, 0.169, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.788, 0.612, 0.298, 0.9)
+corner_radius_top_left = 1
+corner_radius_top_right = 1
+corner_radius_bottom_right = 1
+corner_radius_bottom_left = 1
+
+[node name="PlatformerLandmark" type="Node2D"]
+script = ExtResource("1_landmark")
+
+[node name="Art" type="Sprite2D" parent="."]
+centered = false
+
+[node name="Plaque" type="PanelContainer" parent="."]
+offset_left = -16.0
+offset_top = -12.0
+offset_right = 16.0
+offset_bottom = 2.0
+mouse_filter = 2
+theme = ExtResource("2_theme")
+theme_override_styles/panel = SubResource("StyleBoxFlat_plaque")
+
+[node name="PlaqueLabel" type="Label" parent="Plaque"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
+text = "50"
+horizontal_alignment = 1
