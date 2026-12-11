@@ -11,6 +11,7 @@ func _initialize() -> void:
 	await process_frame
 	await _test_idle_crumble()
 	await _test_climb_and_fall()
+	await _test_milestone_cycling()
 	await _test_countdown()
 	quit(1 if _failures > 0 else 0)
 
@@ -60,6 +61,8 @@ func _test_climb_and_fall() -> void:
 	hero.ledge_landed.connect(_on_ledge_landed)
 	var ledges: Node2D = run.get_node("Ledges")
 	var score: Label = run.get_node("%Score")
+	var milestone_plate: PanelContainer = run.get_node("%MilestonePlate")
+	var milestone_label: Label = run.get_node("%MilestoneLabel")
 	var high_index: int = 330
 	var previous: PlatformerLedge = ledges.get_child(0)
 	var opening: Vector3 = Vector3.ZERO
@@ -67,6 +70,7 @@ func _test_climb_and_fall() -> void:
 	var precision_jumps: int = 0
 	var pinpoint_landings: int = 0
 	var first_pinpoint: int = high_index
+	var seen_landmark_ids: Dictionary[StringName, bool] = {}
 	await _frames(8)
 
 	for target_index: int in range(1, high_index + 1):
@@ -74,6 +78,21 @@ func _test_climb_and_fall() -> void:
 		if target == null:
 			_expect(false, "Ledge %d was not generated in time." % target_index)
 			break
+		var milestone: PlatformerLandmark = target.landmark
+		if target_index % PlatformerRun.MILESTONE_INTERVAL == 0:
+			_expect(
+				milestone != null and milestone.data != null and milestone.data.texture != null,
+				"Milestone %d should carry a signature landmark with artwork." % target_index,
+			)
+			if milestone != null:
+				_expect(
+					not milestone.reached
+					and milestone.get_parent() == target
+					and target.surface_width >= milestone.data.platform_width,
+					"Landmark %d should stand directly on its widened milestone platform."
+					% target_index,
+				)
+				seen_landmark_ids[milestone.data.id] = true
 		var shift: float = absf(target.position.x - previous.position.x)
 		var gap: float = shift - (target.surface_width + previous.surface_width) * 0.5
 		var dimensions := Vector3(target.surface_width, gap, previous.position.y - target.position.y)
@@ -100,9 +119,24 @@ func _test_climb_and_fall() -> void:
 		if _last_landing != target_index:
 			_expect(false, "The hero could not land on ledge %d." % target_index)
 			break
+		if milestone != null:
+			_expect(
+				milestone.reached and milestone_plate.visible
+				and milestone_label.text.contains(str(target_index))
+				and milestone_label.text.contains(milestone.data.display_name.to_upper()),
+				"Landing on milestone %d should illuminate its landmark and HUD callout." % target_index,
+			)
 		previous = target
 
 	if _last_landing == high_index:
+		_expect(
+			seen_landmark_ids.size() == 6,
+			"Milestones 50 through 300 should each display a distinct signature structure.",
+		)
+		_expect(
+			_find_ledge(ledges, 50) == null and _find_ledge(ledges, 300) == null,
+			"Milestone platforms and their landmarks should free after scrolling off-screen.",
+		)
 		var change: Vector3 = (finale - opening) / 40.0
 		_expect(
 			change.x < -50.0 and change.y > 75.0 and change.z > 4.0,
@@ -129,6 +163,44 @@ func _test_climb_and_fall() -> void:
 		details.text.contains("Highest ledge    %d" % high_index),
 		"The result should retain the highest ledge.",
 	)
+	run.queue_free()
+	await process_frame
+
+
+func _test_milestone_cycling() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	root.add_child(run)
+	await process_frame
+	run.call("_build_through", 550)
+	var ledges: Node2D = run.get_node("Ledges")
+	var unique_ids: Dictionary[StringName, bool] = {}
+	for milestone: int in range(50, 501, 50):
+		var ledge: PlatformerLedge = _find_ledge(ledges, milestone)
+		_expect(
+			ledge != null and ledge.landmark != null and ledge.landmark.data != null
+			and ledge.landmark.data.texture != null,
+			"Milestone %d should carry a landmark with artwork." % milestone,
+		)
+		if ledge != null and ledge.landmark != null and ledge.landmark.data != null:
+			unique_ids[ledge.landmark.data.id] = true
+	_expect(
+		unique_ids.size() == 10,
+		"Milestones 50 through 500 should each display a distinct signature structure.",
+	)
+	var cycled_ledge: PlatformerLedge = _find_ledge(ledges, 550)
+	var first_ledge: PlatformerLedge = _find_ledge(ledges, 50)
+	var cycled: PlatformerLandmark = cycled_ledge.landmark if cycled_ledge != null else null
+	var first: PlatformerLandmark = first_ledge.landmark if first_ledge != null else null
+	_expect(
+		cycled != null and first != null and cycled.data == first.data,
+		"Milestones beyond 500 should cycle cleanly through the signature landmarks.",
+	)
+	if cycled != null:
+		var plaque: Label = cycled.get_node("%PlaqueLabel")
+		_expect(
+			plaque.text == "550",
+			"Cycled milestone landmarks should display their exact milestone number.",
+		)
 	run.queue_free()
 	await process_frame
 

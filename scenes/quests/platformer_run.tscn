@@ -6,6 +6,17 @@
 [ext_resource type="Theme" path="res://resources/ui/wood_theme.tres" id="4_theme"]
 [ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="5_pause"]
 [ext_resource type="PackedScene" path="res://scenes/ui/run_end_panel.tscn" id="6_end"]
+[ext_resource type="Script" path="res://scripts/quests/platformer_landmark_data.gd" id="7_landmark_data"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/050_wayfarer_shrine.tres" id="8_shrine"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/100_stone_watchtower.tres" id="9_watchtower"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/150_sanctuary_belfry.tres" id="10_belfry"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/200_triumphal_arch.tres" id="11_arch"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/250_starlight_observatory.tres" id="12_observatory"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/300_crown_citadel.tres" id="13_citadel"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/350_skybridge_windmill.tres" id="14_windmill"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/400_alchemist_conservatory.tres" id="15_conservatory"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/450_clockwork_spire.tres" id="16_clockwork"]
+[ext_resource type="Resource" path="res://resources/platformer/landmarks/500_sunfire_lighthouse.tres" id="17_lighthouse"]
 
 [sub_resource type="WorldBoundaryShape2D" id="WorldBoundaryShape2D_left"]
 normal = Vector2(1, 0)
@@ -15,6 +26,7 @@ normal = Vector2(-1, 0)
 
 [node name="PlatformerRun" type="Node2D"]
 script = ExtResource("1_run")
+milestone_landmarks = Array[ExtResource("7_landmark_data")]([ExtResource("8_shrine"), ExtResource("9_watchtower"), ExtResource("10_belfry"), ExtResource("11_arch"), ExtResource("12_observatory"), ExtResource("13_citadel"), ExtResource("14_windmill"), ExtResource("15_conservatory"), ExtResource("16_clockwork"), ExtResource("17_lighthouse")])
 
 [node name="Backdrop" type="CanvasLayer" parent="."]
 layer = -1
@@ -97,6 +109,27 @@ custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 theme_type_variation = &"AccentLabel"
 text = "3:00"
+horizontal_alignment = 1
+
+[node name="MilestoneAnchor" type="CenterContainer" parent="Hud"]
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 8.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("4_theme")
+
+[node name="MilestonePlate" type="PanelContainer" parent="Hud/MilestoneAnchor"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"InteriorPanel"
+
+[node name="MilestoneLabel" type="Label" parent="Hud/MilestoneAnchor/MilestonePlate"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"AccentLabel"
 horizontal_alignment = 1
 
 [node name="Controls" type="Label" parent="Hud"]

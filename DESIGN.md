@@ -673,7 +673,9 @@ the hero is standing still. Each ledge flashes before losing collision and
 fading; there is less time between crumbles
 as the hero climbs higher. Falling into the void ends the run early; neither
 ending changes the hero's progress or equipment.
-The shaft backdrop and mossy ledges are original SVGs authored with Gemini Neon.
+The shaft backdrop, mossy ledges, and signature milestone structures standing on
+widened platforms every 50 ledges (50 through 500, cycling beyond) are original
+Briarwood SVGs.
 
 Back closes the list without changing the hero's staged stat points; choosing
 a quest still prompts about any staged points before leaving the hub.

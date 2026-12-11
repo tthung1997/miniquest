@@ -8,6 +8,7 @@ const WARNING_TINT: Color = Color(1.0, 0.65, 0.42)
 
 var height_index: int = 0
 var surface_width: float = 92.0
+var landmark: PlatformerLandmark = null
 
 @onready var _art: NinePatchRect = $Art
 @onready var _collision: CollisionShape2D = $CollisionShape2D
@@ -26,6 +27,17 @@ func _ready() -> void:
 	_art.position.x = -_art.size.x * 0.5
 
 
+func attach_landmark(node: PlatformerLandmark) -> void:
+	landmark = node
+	add_child(node)
+
+
+func visual_top_y() -> float:
+	if landmark != null and is_instance_valid(landmark):
+		return position.y - landmark.visual_height()
+	return position.y
+
+
 func retire() -> void:
 	var crumble: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
 	crumble.tween_property(_art, "modulate", WARNING_TINT, WARNING_TIME * 0.25)
@@ -33,6 +45,8 @@ func retire() -> void:
 	crumble.tween_property(_art, "modulate", WARNING_TINT, WARNING_TIME * 0.5)
 	crumble.tween_callback(_disable_collision)
 	crumble.tween_property(_art, "modulate:a", 0.0, FADE_TIME)
+	if landmark != null and is_instance_valid(landmark):
+		crumble.parallel().tween_property(landmark, "modulate:a", 0.0, FADE_TIME)
 	crumble.tween_callback(queue_free)
 
 

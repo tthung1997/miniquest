@@ -5,6 +5,7 @@ extends Node2D
 signal finished
 
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
+const LANDMARK_SCENE: PackedScene = preload("res://scenes/quests/platformer_landmark.tscn")
 const START: Vector2 = Vector2(124, 200)
 const START_WIDTH: float = 140.0
 const WARMUP_END: int = 40
@@ -14,17 +15,24 @@ const COMBINATIONS_START: int = 220
 const PINPOINT_RAMP_END: int = 280
 const COURSE_RAMP_END: int = 320
 const RECOVERY_INTERVAL: int = 7
+const MILESTONE_INTERVAL: int = 50
+const SHAFT_LEFT: float = 68.0
+const SHAFT_RIGHT: float = 572.0
 const COURSE_LEFT: float = 90.0
 const COURSE_RIGHT: float = 550.0
 const CAMERA_LEAD: float = 20.0
 const LOOKAHEAD: int = 5
 const FALL_DISTANCE: float = 168.0
+const BANNER_FADE_IN: float = 0.2
+const BANNER_HOLD: float = 2.2
+const BANNER_FADE_OUT: float = 0.5
 
 @export_range(1, 600) var duration_seconds: int = 180
 @export var course_seed: int = 4826
 @export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
 @export_range(1.0, 8.0, 0.05) var minimum_crumble_interval: float = 1.15
 @export_range(1, 100) var crumble_ramp_ledges: int = 24
+@export var milestone_landmarks: Array[PlatformerLandmarkData] = []
 
 var _highest: int = 0
 var _highest_y: float = START.y
@@ -36,6 +44,8 @@ var _course_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _next_retirement: int = 0
 var _crumble_progress: float = 0.0
 var _ledges: Dictionary[int, PlatformerLedge] = {}
+var _landmarks: Dictionary[int, PlatformerLandmark] = {}
+var _banner_tween: Tween = null
 var _ending: bool = false
 var _displayed_seconds: int = -1
 
@@ -45,6 +55,8 @@ var _displayed_seconds: int = -1
 @onready var _clock: Timer = $Clock
 @onready var _time_label: Label = %Time
 @onready var _score_label: Label = %Score
+@onready var _milestone_plate: PanelContainer = %MilestonePlate
+@onready var _milestone_label: Label = %MilestoneLabel
 @onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _end_panel: RunEndPanel = %EndPanel
 
@@ -102,10 +114,15 @@ func _build_through(last_index: int) -> void:
 		_last_built_width = ledge.surface_width
 		_ledges[index] = ledge
 		_ledges_root.add_child(ledge)
+		if index > 0 and index % MILESTONE_INTERVAL == 0:
+			_attach_landmark(ledge, index)
 	_built_through = last_index
 
 
 func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
+	var milestone_data: PlatformerLandmarkData = (
+		_landmark_data_for(index) if index > 0 and index % MILESTONE_INTERVAL == 0 else null
+	)
 	var beat: int = index % RECOVERY_INTERVAL
 	var recovery: bool = index >= TRAVERSE_START and beat == 0
 	var precision: float = 0.0
@@ -129,6 +146,8 @@ func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
 		min_width = lerpf(min_width, pinpoint_width, pinpoint)
 		max_width = lerpf(max_width, pinpoint_width, pinpoint)
 	ledge.surface_width = 2.0 * roundf(_course_rng.randf_range(min_width, max_width) * 0.5)
+	if milestone_data != null:
+		ledge.surface_width = maxf(ledge.surface_width, milestone_data.platform_width)
 
 	var rise: int = _course_rng.randi_range(
 		roundi(lerpf(42.0, 50.0, traverse)), roundi(lerpf(50.0, 60.0, traverse))
@@ -142,30 +161,94 @@ func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
 	var shift: int = roundi(lerpf(easy_shift, hard_gap + half_widths, gap_ramp))
 	if _course_rng.randf() < lerpf(0.18, 0.48, traverse):
 		_course_direction *= -1.0
+	var min_x: float = COURSE_LEFT
+	var max_x: float = COURSE_RIGHT
+	if milestone_data != null:
+		var half_w: float = ledge.surface_width * 0.5
+		min_x = maxf(COURSE_LEFT, SHAFT_LEFT + half_w)
+		max_x = minf(COURSE_RIGHT, SHAFT_RIGHT - half_w)
 	var x: float = _last_built_position.x + shift * _course_direction
-	if x < COURSE_LEFT or x > COURSE_RIGHT:
+	if x < min_x or x > max_x:
 		_course_direction *= -1.0
 		x = _last_built_position.x + shift * _course_direction
+	if milestone_data != null:
+		x = clampf(x, min_x, max_x)
 	_last_built_position = Vector2(x, _last_built_position.y - rise)
 
 
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	if ledge.height_index <= _highest:
 		return
+	var previous_highest: int = _highest
 	_highest = ledge.height_index
 	_highest_y = ledge.position.y
 	_camera.position.y = _highest_y - CAMERA_LEAD
 	_score_label.text = "HIGHEST LEDGE   %d" % _highest
 	_build_through(_highest + LOOKAHEAD)
+	_reach_milestones(previous_highest)
 	# Below the death boundary, a ledge is already unreachable. Don't spend
 	# countdown ticks on off-screen ledges while the hero waits above them.
 	var screen_bottom: float = (get_canvas_transform().affine_inverse() * get_viewport_rect().end).y
 	var discard_below: float = maxf(_highest_y + FALL_DISTANCE, screen_bottom)
 	while _next_retirement < _highest:
 		var oldest: PlatformerLedge = _ledges[_next_retirement]
-		if oldest.position.y <= discard_below:
+		if oldest.visual_top_y() <= discard_below:
 			break
 		_remove_oldest().queue_free()
+
+
+func _landmark_data_for(milestone: int) -> PlatformerLandmarkData:
+	if milestone_landmarks.is_empty():
+		return null
+	for entry: PlatformerLandmarkData in milestone_landmarks:
+		if entry != null and entry.milestone_level == milestone:
+			return entry
+	var slot: int = ((milestone / MILESTONE_INTERVAL) - 1) % milestone_landmarks.size()
+	return milestone_landmarks[slot]
+
+
+func _attach_landmark(ledge: PlatformerLedge, milestone: int) -> void:
+	var data: PlatformerLandmarkData = _landmark_data_for(milestone)
+	if data == null:
+		return
+	var landmark: PlatformerLandmark = LANDMARK_SCENE.instantiate()
+	landmark.configure(data, milestone)
+	ledge.attach_landmark(landmark)
+	_landmarks[milestone] = landmark
+
+
+func _reach_milestones(previous_highest: int) -> void:
+	var reached_levels: Array[int] = []
+	for milestone: int in _landmarks.keys():
+		if milestone > previous_highest and milestone <= _highest:
+			reached_levels.append(milestone)
+	reached_levels.sort()
+	for milestone: int in reached_levels:
+		var landmark: PlatformerLandmark = _landmarks[milestone]
+		if is_instance_valid(landmark):
+			landmark.mark_reached()
+			_show_milestone_banner(landmark)
+
+
+func _show_milestone_banner(landmark: PlatformerLandmark) -> void:
+	if landmark.data == null:
+		return
+	_milestone_label.text = "LEDGE %d - %s" % [
+		landmark.milestone_level, landmark.data.display_name.to_upper()
+	]
+	_milestone_plate.visible = true
+	_milestone_plate.modulate.a = 0.0
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(_milestone_plate, "modulate:a", 1.0, BANNER_FADE_IN)
+	_banner_tween.tween_interval(BANNER_HOLD)
+	_banner_tween.tween_property(_milestone_plate, "modulate:a", 0.0, BANNER_FADE_OUT)
+	_banner_tween.tween_callback(_hide_milestone_banner)
+
+
+func _hide_milestone_banner() -> void:
+	_milestone_plate.visible = false
 
 
 func _advance_crumble(delta: float) -> void:
@@ -182,6 +265,7 @@ func _advance_crumble(delta: float) -> void:
 func _remove_oldest() -> PlatformerLedge:
 	var ledge: PlatformerLedge = _ledges[_next_retirement]
 	_ledges.erase(_next_retirement)
+	_landmarks.erase(_next_retirement)
 	_next_retirement += 1
 	return ledge
 
@@ -202,6 +286,9 @@ func _end(title: String) -> void:
 	if _ending:
 		return
 	_ending = true
+	if _banner_tween != null:
+		_banner_tween.kill()
+	_hide_milestone_banner()
 	var elapsed: float = float(duration_seconds) - _clock.time_left
 	_clock.stop()
 	_time_label.text = RunResult.clock(float(duration_seconds - floori(elapsed)))

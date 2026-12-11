@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PlatformerLandmarkData" format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_landmark_data.gd" id="1_data"]
+[ext_resource type="Texture2D" path="res://assets/sprites/platformer/landmarks/alchemist_conservatory.svg" id="2_art"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"alchemist_conservatory"
+display_name = "Alchemist's Conservatory"
+milestone_level = 400
+platform_width = 164.0
+texture = ExtResource("2_art")
+accent_color = Color(0.37, 0.77, 0.57, 1)
