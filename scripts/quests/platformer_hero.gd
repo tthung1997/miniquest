@@ -3,6 +3,7 @@ extends CharacterBody2D
 ## Side-view movement, with airborne poses applied to the dressed doll only.
 
 signal ledge_landed(ledge: PlatformerLedge)
+signal ledge_departed(ledge: PlatformerLedge, jumped: bool)
 
 enum _Pose {
 	GROUNDED,
@@ -15,6 +16,8 @@ const COYOTE_TIME: float = 0.1
 const JUMP_BUFFER: float = 0.12
 const JUMP_CUT: float = 0.45
 const FALL_GRAVITY_MULTIPLIER: float = 1.35
+const STICKY_SPEED_MULTIPLIER: float = 0.30
+const STICKY_TRACTION_MULTIPLIER: float = 1.6
 
 const RISE_FRAME: int = 1
 const APEX_SPEED: float = 95.0
@@ -44,6 +47,10 @@ var _pose: _Pose = _Pose.GROUNDED
 var _pose_tween: Tween = null
 var _land_brace_timer: float = 0.0
 var _dust: Array[_DustPuff] = []
+var _ground_ledge: PlatformerLedge = null
+var _reversal_in_air: bool = false
+var _spring_pending: bool = false
+var _spring_rising: bool = false
 
 @onready var _doll: PaperDoll = $PaperDoll
 
@@ -71,37 +78,61 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	var was_grounded: bool = is_on_floor()
+	var previous_ledge: PlatformerLedge = null
+	if was_grounded and is_instance_valid(_ground_ledge):
+		previous_ledge = _ground_ledge
+	var reversed: bool = _reversal_in_air
+	if was_grounded:
+		reversed = (
+			previous_ledge != null and previous_ledge.variant == PlatformerLedge.Variant.REVERSAL
+		)
 	var direction: float = Input.get_axis(&"move_left", &"move_right")
-	velocity.x = move_toward(velocity.x, direction * move_speed, acceleration * delta)
+	if reversed:
+		direction = -direction
 	_coyote = COYOTE_TIME if was_grounded else maxf(0.0, _coyote - delta)
 	_jump_buffer = (
 		JUMP_BUFFER if Input.is_action_just_pressed(&"jump") else maxf(0.0, _jump_buffer - delta)
 	)
 
 	var jumped: bool = false
-	if _jump_buffer > 0.0 and _coyote > 0.0:
-		velocity.y = -jump_speed
+	if _spring_pending or (_jump_buffer > 0.0 and _coyote > 0.0):
+		velocity.y = -PlatformerLedge.SPRING_SPEED if _spring_pending else -jump_speed
+		_spring_rising = _spring_pending
+		_spring_pending = false
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		jumped = true
 	elif not was_grounded:
 		var multiplier: float = FALL_GRAVITY_MULTIPLIER if velocity.y >= 0.0 else 1.0
 		velocity.y += gravity * multiplier * delta
-	if velocity.y < 0.0 and not Input.is_action_pressed(&"jump"):
+	if velocity.y < 0.0 and not _spring_rising and not Input.is_action_pressed(&"jump"):
 		# Cut once; releasing before a buffered jump produces a short hop too.
 		velocity.y = maxf(velocity.y, -jump_speed * JUMP_CUT)
+
+	var speed: float = move_speed
+	var traction: float = acceleration
+	if (
+		not jumped and previous_ledge != null
+		and previous_ledge.variant == PlatformerLedge.Variant.STICKY
+	):
+		speed *= STICKY_SPEED_MULTIPLIER
+		traction *= STICKY_TRACTION_MULTIPLIER
+	velocity.x = move_toward(velocity.x, direction * speed, traction * delta)
 
 	var pre_position: Vector2 = global_position
 	var pre_fall_speed: float = maxf(0.0, velocity.y)
 	move_and_slide()
+	_reversal_in_air = reversed and not is_on_floor()
+	if velocity.y >= 0.0:
+		_spring_rising = false
 	_update_doll(direction, was_grounded, jumped, pre_position, pre_fall_speed, delta)
-	if is_on_floor() and not was_grounded:
-		for index: int in get_slide_collision_count():
-			var collision: KinematicCollision2D = get_slide_collision(index)
-			var ledge: Object = collision.get_collider()
-			if ledge is PlatformerLedge and collision.get_normal().dot(up_direction) > 0.9:
-				ledge_landed.emit(ledge)
-				break
+	_ground_ledge = _find_ground_ledge(previous_ledge)
+	if previous_ledge != null and _ground_ledge != previous_ledge:
+		ledge_departed.emit(previous_ledge, jumped)
+	if _ground_ledge != null and _ground_ledge != previous_ledge:
+		_spring_pending = _ground_ledge.variant == PlatformerLedge.Variant.SPRING
+		_ground_ledge.landed_on()
+		ledge_landed.emit(_ground_ledge)
 
 
 func _draw() -> void:
@@ -119,6 +150,19 @@ func show_hero(data: HeroData) -> void:
 	_doll.wear_armour(data.armour)
 	_doll.wear_boots(data.boots)
 	_doll.wield(data.weapon)
+
+
+func _find_ground_ledge(previous_ledge: PlatformerLedge) -> PlatformerLedge:
+	if not is_on_floor():
+		return null
+	for index: int in get_slide_collision_count():
+		var collision: KinematicCollision2D = get_slide_collision(index)
+		if collision.get_normal().dot(up_direction) > 0.9:
+			var body: Object = collision.get_collider()
+			if body is PlatformerLedge:
+				return body
+			return null
+	return previous_ledge
 
 
 func _update_doll(

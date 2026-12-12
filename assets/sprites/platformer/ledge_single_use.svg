@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Authored by Gemini Neon: original 16x12 pixel-grid vector artwork (single-use cracked terracotta badge), no external art. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12" shape-rendering="crispEdges">
+  <g id="outline">
+    <path fill="#181425" d="M1 0h6v1h-6z M8 0h6v1h-6z M0 1h1v1h-1z M6 1h1v1h-1z M8 1h1v1h-1z M14 1h1v1h-1z M0 2h1v1h-1z M6 2h2v1h-2z M14 2h1v1h-1z M0 3h1v1h-1z M6 3h2v1h-2z M14 3h1v1h-1z M0 4h1v1h-1z M5 4h2v1h-2z M14 4h1v1h-1z M0 5h1v1h-1z M4 5h1v1h-1z M14 5h1v1h-1z M0 6h1v1h-1z M4 6h1v1h-1z M9 6h2v1h-2z M13 6h1v1h-1z M0 7h1v1h-1z M5 7h1v1h-1z M8 7h1v1h-1z M10 7h1v1h-1z M13 7h1v1h-1z M0 8h1v1h-1z M5 8h2v1h-2z M8 8h1v1h-1z M11 8h2v1h-2z M1 9h4v1h-4z M7 9h1v1h-1z M12 9h2v1h-2z M11 10h1v1h-1z M14 10h1v1h-1z M12 11h2v1h-2z"/>
+  </g>
+  <g id="terracotta">
+    <path fill="#6e2c21" d="M13 1h1v1h-1z M13 2h1v1h-1z M13 3h1v1h-1z M12 4h2v1h-2z M11 5h3v1h-3z M11 6h2v1h-2z M1 7h1v1h-1z M11 7h2v1h-2z M1 8h3v1h-3z M13 10h1v1h-1z"/>
+    <path fill="#a84832" d="M4 2h2v1h-2z M12 2h1v1h-1z M4 3h1v1h-1z M8 3h5v1h-5z M2 4h3v1h-3z M7 4h1v1h-1z M9 4h3v1h-3z M2 5h2v1h-2z M7 5h1v1h-1z M9 5h2v1h-2z M1 6h3v1h-3z M6 6h3v1h-3z M2 7h2v1h-2z M6 7h2v1h-2z M4 8h1v1h-1z M7 8h1v1h-1z"/>
+    <path fill="#d46a46" d="M4 1h2v1h-2z M10 1h3v1h-3z M2 2h2v1h-2z M9 2h3v1h-3z M1 3h3v1h-3z M5 3h1v1h-1z M1 4h1v1h-1z M8 4h1v1h-1z M1 5h1v1h-1z M6 5h1v1h-1z M8 5h1v1h-1z M5 6h1v1h-1z M4 7h1v1h-1z M12 10h1v1h-1z"/>
+    <path fill="#f09d75" d="M1 1h3v1h-3z M9 1h1v1h-1z M1 2h1v1h-1z M8 2h1v1h-1z M5 5h1v1h-1z"/>
+  </g>
+</svg>

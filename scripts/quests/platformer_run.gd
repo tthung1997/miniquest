@@ -27,8 +27,26 @@ const BANNER_FADE_IN: float = 0.2
 const BANNER_HOLD: float = 2.2
 const BANNER_FADE_OUT: float = 0.5
 
+const _FIRST_VARIANT: int = 24
+const _VARIANT_WINDOW: int = 20
+const _VARIANT_SPACING: int = 3
+const _VARIANT_MIN_WIDTH: float = 88.0
+const _SPRING_MAX_WIDTH: float = 108.0
+const _RUNUP_WIDTH: float = 160.0
+const _VARIANT_LEFT: float = 24.0
+const _VARIANT_RIGHT: float = 616.0
+const _MOVING_EDGE_GAP: float = 42.0
+const _RHYTHM_EDGE_GAP: float = 32.0
+const _SPRING_EXIT_RISE: int = 132
+const _SPRING_EXIT_GAP: float = 44.0
+const _REVEAL_RISE_LIMIT: int = 46
+const _REVEAL_APPROACH_WIDTH: float = 124.0
+const _REVEAL_SIDE_GAP: float = 72.0
+
 @export_range(1, 600) var duration_seconds: int = 180
 @export var course_seed: int = 4826
+## Zero shuffles the variants anew each run; a nonzero seed repeats their order.
+@export var variant_seed: int = 0
 @export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
 @export_range(1.0, 8.0, 0.05) var minimum_crumble_interval: float = 1.15
 @export_range(1, 100) var crumble_ramp_ledges: int = 24
@@ -37,14 +55,22 @@ const BANNER_FADE_OUT: float = 0.5
 var _highest: int = 0
 var _highest_y: float = START.y
 var _built_through: int = -1
-var _last_built_position: Vector2 = START
+var _last_exit_position: Vector2 = START
 var _last_built_width: float = START_WIDTH
+var _last_built_variant: PlatformerLedge.Variant = PlatformerLedge.Variant.STANDARD
 var _course_direction: float = 1.0
 var _course_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _variant_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _variant_pool: Array[PlatformerLedge.Variant] = []
+var _variant_window_start: int = -1
+var _variants_in_window: int = 0
+var _last_variant: int = -_VARIANT_SPACING
+var _next_variant: PlatformerLedge.Variant = PlatformerLedge.Variant.STANDARD
 var _next_retirement: int = 0
 var _crumble_progress: float = 0.0
 var _ledges: Dictionary[int, PlatformerLedge] = {}
 var _landmarks: Dictionary[int, PlatformerLandmark] = {}
+var _revealed_ledge: PlatformerLedge = null
 var _banner_tween: Tween = null
 var _ending: bool = false
 var _displayed_seconds: int = -1
@@ -63,9 +89,14 @@ var _displayed_seconds: int = -1
 
 func _ready() -> void:
 	_course_rng.seed = course_seed
+	if variant_seed == 0:
+		_variant_rng.randomize()
+	else:
+		_variant_rng.seed = variant_seed
 	_build_through(LOOKAHEAD)
 	_hero.position = START + Vector2.UP
 	_hero.ledge_landed.connect(_on_ledge_landed)
+	_hero.ledge_departed.connect(_on_ledge_departed)
 	_clock.timeout.connect(_end.bind("TIME UP"))
 	_pause_menu.resume_requested.connect(_resume)
 	_pause_menu.retreat_requested.connect(_end.bind("RETREATED"))
@@ -105,13 +136,20 @@ func show_hero(data: HeroData) -> void:
 func _build_through(last_index: int) -> void:
 	for index: int in range(_built_through + 1, last_index + 1):
 		var ledge: PlatformerLedge = LEDGE_SCENE.instantiate()
+		ledge.height_index = index
+		ledge.variant = _next_variant
+		_next_variant = _choose_variant(index + 1)
+		ledge.hints_reveal = _next_variant == PlatformerLedge.Variant.REVEAL
 		if index == 0:
 			ledge.surface_width = START_WIDTH
+			ledge.position = START
 		else:
-			_place_next_ledge(ledge, index)
-		ledge.position = _last_built_position
-		ledge.height_index = index
+			ledge.position = _place_next_ledge(ledge)
+		_last_exit_position = ledge.position + Vector2(ledge.travel, 0.0)
 		_last_built_width = ledge.surface_width
+		_last_built_variant = ledge.variant
+		if ledge.variant == PlatformerLedge.Variant.SINGLE_USE:
+			ledge.consumed.connect(_on_ledge_consumed.bind(index))
 		_ledges[index] = ledge
 		_ledges_root.add_child(ledge)
 		if index > 0 and index % MILESTONE_INTERVAL == 0:
@@ -119,7 +157,8 @@ func _build_through(last_index: int) -> void:
 	_built_through = last_index
 
 
-func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
+func _place_next_ledge(ledge: PlatformerLedge) -> Vector2:
+	var index: int = ledge.height_index
 	var milestone_data: PlatformerLandmarkData = (
 		_landmark_data_for(index) if index > 0 and index % MILESTONE_INTERVAL == 0 else null
 	)
@@ -159,6 +198,10 @@ func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
 	var hard_gap: float = lerpf(64.0 + 6.0 * combination, gap_limit, spacing)
 	var half_widths: float = (_last_built_width + ledge.surface_width) * 0.5
 	var shift: int = roundi(lerpf(easy_shift, hard_gap + half_widths, gap_ramp))
+	if ledge.variant != PlatformerLedge.Variant.STANDARD:
+		ledge.surface_width = maxf(ledge.surface_width, _VARIANT_MIN_WIDTH)
+	if ledge.hints_reveal:
+		ledge.surface_width = maxf(ledge.surface_width, _REVEAL_APPROACH_WIDTH)
 	if _course_rng.randf() < lerpf(0.18, 0.48, traverse):
 		_course_direction *= -1.0
 	var min_x: float = COURSE_LEFT
@@ -167,16 +210,147 @@ func _place_next_ledge(ledge: PlatformerLedge, index: int) -> void:
 		var half_w: float = ledge.surface_width * 0.5
 		min_x = maxf(COURSE_LEFT, SHAFT_LEFT + half_w)
 		max_x = minf(COURSE_RIGHT, SHAFT_RIGHT - half_w)
-	var x: float = _last_built_position.x + shift * _course_direction
+	var x: float = _last_exit_position.x + shift * _course_direction
 	if x < min_x or x > max_x:
 		_course_direction *= -1.0
-		x = _last_built_position.x + shift * _course_direction
+		x = _last_exit_position.x + shift * _course_direction
 	if milestone_data != null:
 		x = clampf(x, min_x, max_x)
-	_last_built_position = Vector2(x, _last_built_position.y - rise)
+	if _last_built_variant == PlatformerLedge.Variant.SPRING:
+		rise = _SPRING_EXIT_RISE
+	if ledge.variant in [PlatformerLedge.Variant.MOVING, PlatformerLedge.Variant.KICKBACK]:
+		x = _place_transport(ledge)
+	elif _has_runup_exit(_last_built_variant):
+		x = _place_offset_exit(ledge.surface_width, _runup_exit_gap(rise), Vector2(min_x, max_x))
+	elif _last_built_variant == PlatformerLedge.Variant.SPRING:
+		x = _place_offset_exit(ledge.surface_width, _SPRING_EXIT_GAP, Vector2(min_x, max_x))
+	elif ledge.variant == PlatformerLedge.Variant.REVEAL:
+		rise = mini(rise, _REVEAL_RISE_LIMIT)
+		x = _place_offset_exit(ledge.surface_width, _REVEAL_SIDE_GAP, Vector2(min_x, max_x))
+	else:
+		x = _fit_variant_jump(ledge, x, Vector2(min_x, max_x))
+	if _has_runup_exit(ledge.variant):
+		ledge.surface_width = maxf(ledge.surface_width, _RUNUP_WIDTH)
+		x = _reserve_exit_room(ledge, x, _runup_exit_gap(42))
+	elif ledge.variant == PlatformerLedge.Variant.SPRING:
+		ledge.surface_width = minf(ledge.surface_width, _SPRING_MAX_WIDTH)
+		x = _reserve_exit_room(ledge, x, _SPRING_EXIT_GAP)
+	return Vector2(x, _last_exit_position.y - rise)
+
+
+func _has_runup_exit(variant: PlatformerLedge.Variant) -> bool:
+	return variant in [PlatformerLedge.Variant.STICKY, PlatformerLedge.Variant.REVERSAL]
+
+
+func _runup_exit_gap(rise: int) -> float:
+	return lerpf(76.0, 64.0, inverse_lerp(42.0, 60.0, rise))
+
+
+func _reserve_exit_room(ledge: PlatformerLedge, x: float, gap: float) -> float:
+	var half_width: float = ledge.surface_width * 0.5
+	x = clampf(x, _VARIANT_LEFT + half_width, _VARIANT_RIGHT - half_width)
+	var index: int = ledge.height_index
+	if (index + 1) % MILESTONE_INTERVAL != 0:
+		return x
+	var landmark: PlatformerLandmarkData = _landmark_data_for(index + 1)
+	if landmark == null:
+		return x
+	# Reserve space for the jump without shifting the landmark out of the shaft.
+	var landmark_width: float = maxf(140.0, landmark.platform_width)
+	var shift: float = half_width + landmark_width * 0.5 + gap
+	var left: float = minf(x, SHAFT_RIGHT - landmark_width * 0.5 - shift)
+	var right: float = maxf(x, SHAFT_LEFT + landmark_width * 0.5 + shift)
+	return left if x - left <= right - x else right
+
+
+func _place_offset_exit(width: float, gap: float, bounds: Vector2) -> float:
+	var shift: float = (_last_built_width + width) * 0.5 + gap
+	return _offset_from_previous(shift, bounds)
+
+
+func _offset_from_previous(shift: float, bounds: Vector2) -> float:
+	var from_x: float = _last_exit_position.x
+	var x: float = from_x + shift * _course_direction
+	if x < bounds.x or x > bounds.y:
+		_course_direction *= -1.0
+		x = from_x + shift * _course_direction
+	return clampf(x, bounds.x, bounds.y)
+
+
+func _place_transport(ledge: PlatformerLedge) -> float:
+	var half_width: float = ledge.surface_width * 0.5
+	var left: float = _VARIANT_LEFT + half_width
+	var right: float = _VARIANT_RIGHT - half_width
+	var distance: float = PlatformerLedge.TRANSPORT_DISTANCE
+	var from_x: float = _last_exit_position.x
+	# Pick the closest boarding position that leaves room for a full crossing.
+	var left_dock: float = clampf(from_x, left, right - distance)
+	var right_dock: float = clampf(from_x, left + distance, right)
+	if absf(from_x - left_dock) <= absf(from_x - right_dock):
+		ledge.travel = distance
+		return left_dock
+	ledge.travel = -distance
+	return right_dock
+
+
+func _fit_variant_jump(ledge: PlatformerLedge, x: float, bounds: Vector2) -> float:
+	var reach: float = INF
+	var half_widths: float = (_last_built_width + ledge.surface_width) * 0.5
+	if _last_built_variant in [PlatformerLedge.Variant.MOVING, PlatformerLedge.Variant.KICKBACK]:
+		reach = half_widths + _MOVING_EDGE_GAP
+	if (ledge.variant == PlatformerLedge.Variant.RHYTHM
+			or _last_built_variant == PlatformerLedge.Variant.RHYTHM):
+		reach = minf(reach, half_widths + _RHYTHM_EDGE_GAP)
+	if is_inf(reach):
+		return x
+	var from_x: float = _last_exit_position.x
+	return clampf(x, maxf(bounds.x, from_x - reach), minf(bounds.y, from_x + reach))
+
+
+func _choose_variant(index: int) -> PlatformerLedge.Variant:
+	if index < _FIRST_VARIANT or index % MILESTONE_INTERVAL == 0:
+		return PlatformerLedge.Variant.STANDARD
+	var beat: int = index % RECOVERY_INTERVAL
+	if (index >= TRAVERSE_START and beat == 0
+			or index >= COMBINATIONS_START and beat == RECOVERY_INTERVAL - 2):
+		return PlatformerLedge.Variant.STANDARD
+
+	var band_start: int = _FIRST_VARIANT
+	var quota: int = 2
+	if index >= COMBINATIONS_START:
+		band_start = COMBINATIONS_START
+		quota = 4
+	elif index >= TRAVERSE_START:
+		band_start = TRAVERSE_START
+		quota = 3
+	var window_start: int = index - (index - band_start) % _VARIANT_WINDOW
+	var window_end: int = window_start + _VARIANT_WINDOW
+	if index < TRAVERSE_START:
+		window_end = mini(window_end, TRAVERSE_START)
+	if _variant_window_start != window_start:
+		_variant_window_start = window_start
+		_variants_in_window = 0
+
+	var next_slot: int = window_start + floori(
+		float(_variants_in_window * (window_end - window_start)) / quota
+	)
+	if (_variants_in_window >= quota or index < next_slot
+			or index - _last_variant < _VARIANT_SPACING):
+		return PlatformerLedge.Variant.STANDARD
+	_variants_in_window += 1
+	_last_variant = index
+	if _variant_pool.is_empty():
+		for variant: PlatformerLedge.Variant in PlatformerLedge.Variant.values():
+			if variant != PlatformerLedge.Variant.STANDARD:
+				_variant_pool.append(variant)
+	var slot: int = _variant_rng.randi_range(0, _variant_pool.size() - 1)
+	var variant: PlatformerLedge.Variant = _variant_pool[slot]
+	_variant_pool.remove_at(slot)
+	return variant
 
 
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
+	_show_reveal(ledge)
 	if ledge.height_index <= _highest:
 		return
 	var previous_highest: int = _highest
@@ -185,16 +359,42 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	_camera.position.y = _highest_y - CAMERA_LEAD
 	_score_label.text = "HIGHEST LEDGE   %d" % _highest
 	_build_through(_highest + LOOKAHEAD)
+	_ledges[_highest + 1].prepare_boarding()
 	_reach_milestones(previous_highest)
 	# Below the death boundary, a ledge is already unreachable. Don't spend
 	# countdown ticks on off-screen ledges while the hero waits above them.
 	var screen_bottom: float = (get_canvas_transform().affine_inverse() * get_viewport_rect().end).y
 	var discard_below: float = maxf(_highest_y + FALL_DISTANCE, screen_bottom)
+	_skip_consumed_ledges()
 	while _next_retirement < _highest:
 		var oldest: PlatformerLedge = _ledges[_next_retirement]
 		if oldest.visual_top_y() <= discard_below:
 			break
 		_remove_oldest().queue_free()
+		_skip_consumed_ledges()
+
+
+func _on_ledge_departed(ledge: PlatformerLedge, jumped: bool) -> void:
+	var target: PlatformerLedge = _ledges.get(ledge.height_index + 1) if jumped else null
+	_show_reveal(target)
+
+
+func _show_reveal(ledge: PlatformerLedge) -> void:
+	if is_instance_valid(_revealed_ledge) and _revealed_ledge != ledge:
+		_revealed_ledge.hide()
+	_revealed_ledge = null
+	if ledge != null and ledge.variant == PlatformerLedge.Variant.REVEAL:
+		_revealed_ledge = ledge
+		ledge.show()
+
+
+func _on_ledge_consumed(index: int) -> void:
+	_ledges.erase(index)
+
+
+func _skip_consumed_ledges() -> void:
+	while _next_retirement <= _highest and not _ledges.has(_next_retirement):
+		_next_retirement += 1
 
 
 func _landmark_data_for(milestone: int) -> PlatformerLandmarkData:
@@ -257,7 +457,13 @@ func _advance_crumble(delta: float) -> void:
 		starting_crumble_interval, minf(starting_crumble_interval, minimum_crumble_interval), ramp
 	)
 	_crumble_progress = minf(1.0, _crumble_progress + delta / interval)
+	_skip_consumed_ledges()
 	if _crumble_progress >= 1.0 and _next_retirement <= _highest:
+		if _ledges[_next_retirement].is_first_crossing():
+			return
+		# Give the player one boarding window even if the ledge is across the shaft.
+		if _next_retirement == _highest and _ledges[_highest + 1].is_boarding_pending():
+			return
 		_crumble_progress = 0.0
 		_remove_oldest().retire()
 
