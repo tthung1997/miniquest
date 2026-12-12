@@ -673,6 +673,29 @@ the hero is standing still. Each ledge flashes before losing collision and
 fading; there is less time between crumbles
 as the hero climbs higher. Falling into the void ends the run early; neither
 ending changes the hero's progress or equipment.
+
+Starting at ledge 24, all eight types share one pool: sticky, single-use,
+reversal, moving, spring, kickback, rhythm, and reveal. Each run shuffles
+the pool and draws every type once before shuffling again. A nonzero variant
+seed repeats the order for testing. The climb aims for two variants
+per 20 ledges through 119, three through 219, and four thereafter, with at least
+two standard ledges between variants. Milestones, recovery ledges, and
+pinpoint jumps stay standard. Ledge badges distinguish the mechanics: sticky
+caps running at 30% of normal speed and brakes harder. Reversal swaps left
+and right without changing speed. The swap continues through the jump off
+the ledge and ends on landing elsewhere. Both have a gap that requires moving
+toward the takeoff edge. Single-use ledges crumble on first landing. Moving
+and kickback ledges carry the hero 320 pixels across the shaft, half the
+viewport width. Moving ledges cycle as soon as they appear; kickback ledges
+wait for a landing, cross once, and stop. Their badges indicate motion
+without rails. Every height has one ledge: spring auto-launches the hero toward
+an exit above normal jump height that requires midair steering, and rhythm
+requires timing a landing while solid. An eye on the approach warns that the
+next ledge is hidden without revealing its direction. It sits well to one side,
+so the hero must commit to a takeoff edge instead of jumping from the middle.
+A jump from the approach reveals it until the hero lands. It stays visible
+while stood on and hides on departure without losing collision.
+
 The shaft backdrop, mossy ledges, and signature milestone structures standing on
 widened platforms every 50 ledges (50 through 500, cycling beyond) are original
 Briarwood SVGs.

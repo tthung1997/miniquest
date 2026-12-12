@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Authored by Gemini Neon: original 16x12 pixel-grid vector artwork (moving turquoise double-arrow badge), no external art. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="12" viewBox="0 0 16 12" shape-rendering="crispEdges">
+  <g id="outline">
+    <path fill="#181425" d="M4 1h2v1h-2z M10 1h2v1h-2z M3 2h1v1h-1z M5 2h1v1h-1z M10 2h1v1h-1z M12 2h1v1h-1z M2 3h1v1h-1z M5 3h6v1h-6z M13 3h1v1h-1z M1 4h1v1h-1z M14 4h1v1h-1z M0 5h1v1h-1z M15 5h1v1h-1z M1 6h1v1h-1z M14 6h1v1h-1z M2 7h1v1h-1z M5 7h6v1h-6z M13 7h1v1h-1z M3 8h1v1h-1z M5 8h1v1h-1z M10 8h1v1h-1z M12 8h1v1h-1z M4 9h2v1h-2z M10 9h2v1h-2z"/>
+  </g>
+  <g id="turquoise">
+    <path fill="#155e63" d="M6 6h4v1h-4z M3 7h1v1h-1z M12 7h1v1h-1z M4 8h1v1h-1z M11 8h1v1h-1z"/>
+    <path fill="#289c9e" d="M6 5h4v1h-4z M2 6h4v1h-4z M10 6h4v1h-4z M4 7h1v1h-1z M11 7h1v1h-1z"/>
+    <path fill="#59d8cf" d="M4 3h1v1h-1z M11 3h1v1h-1z M4 4h2v1h-2z M10 4h2v1h-2z M2 5h4v1h-4z M10 5h4v1h-4z"/>
+    <path fill="#b8fff5" d="M4 2h1v1h-1z M11 2h1v1h-1z M3 3h1v1h-1z M12 3h1v1h-1z M2 4h2v1h-2z M6 4h4v1h-4z M12 4h2v1h-2z M1 5h1v1h-1z M14 5h1v1h-1z"/>
+  </g>
+</svg>
