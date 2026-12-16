@@ -9,6 +9,7 @@ size = Vector2(18, 36)
 [node name="PlatformerHero" type="CharacterBody2D"]
 collision_layer = 2
 collision_mask = 1
+platform_on_leave = 1
 script = ExtResource("1_hero")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

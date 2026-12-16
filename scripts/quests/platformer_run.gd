@@ -33,6 +33,11 @@ const _VARIANT_SPACING: int = 3
 const _VARIANT_MIN_WIDTH: float = 88.0
 const _SPRING_MAX_WIDTH: float = 108.0
 const _RUNUP_WIDTH: float = 160.0
+const _STICKY_APPROACH_WIDTH: float = 120.0
+const _STICKY_APPROACH_MAX_RISE: int = 48
+const _STICKY_ENTRY_RISE: int = 64
+const _STICKY_ENTRY_GAP: float = 54.0
+const _STICKY_EXIT_MAX_WIDTH: float = 92.0
 const _VARIANT_LEFT: float = 24.0
 const _VARIANT_RIGHT: float = 616.0
 const _MOVING_EDGE_GAP: float = 42.0
@@ -59,6 +64,7 @@ var _last_exit_position: Vector2 = START
 var _last_built_width: float = START_WIDTH
 var _last_built_variant: PlatformerLedge.Variant = PlatformerLedge.Variant.STANDARD
 var _course_direction: float = 1.0
+var _sticky_direction: float = 1.0
 var _course_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _variant_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _variant_pool: Array[PlatformerLedge.Variant] = []
@@ -70,6 +76,7 @@ var _next_retirement: int = 0
 var _crumble_progress: float = 0.0
 var _ledges: Dictionary[int, PlatformerLedge] = {}
 var _landmarks: Dictionary[int, PlatformerLandmark] = {}
+var _counterweights: Dictionary[int, PlatformerCounterweight] = {}
 var _revealed_ledge: PlatformerLedge = null
 var _banner_tween: Tween = null
 var _ending: bool = false
@@ -134,6 +141,8 @@ func show_hero(data: HeroData) -> void:
 
 
 func _build_through(last_index: int) -> void:
+	if last_index <= _built_through:
+		return
 	for index: int in range(_built_through + 1, last_index + 1):
 		var ledge: PlatformerLedge = LEDGE_SCENE.instantiate()
 		ledge.height_index = index
@@ -145,6 +154,13 @@ func _build_through(last_index: int) -> void:
 			ledge.position = START
 		else:
 			ledge.position = _place_next_ledge(ledge)
+			# Consume the usual RNG draws, then apply the authored crossing geometry.
+			if ledge.variant == PlatformerLedge.Variant.COUNTERWEIGHT:
+				_attach_counterweight(index, _last_exit_position).place_deck(ledge, false)
+			elif _counterweights.has(index - 1):
+				_counterweights[index - 1].place_deck(ledge, true)
+			elif _counterweights.has(index - 2):
+				_counterweights[index - 2].place_exit(ledge)
 		_last_exit_position = ledge.position + Vector2(ledge.travel, 0.0)
 		_last_built_width = ledge.surface_width
 		_last_built_variant = ledge.variant
@@ -155,6 +171,17 @@ func _build_through(last_index: int) -> void:
 		if index > 0 and index % MILESTONE_INTERVAL == 0:
 			_attach_landmark(ledge, index)
 	_built_through = last_index
+
+
+func _attach_counterweight(index: int, approach: Vector2) -> PlatformerCounterweight:
+	var pair: PlatformerCounterweight = PlatformerCounterweight.new()
+	pair.position = approach
+	pair.facing = 1.0 if approach.x <= (SHAFT_LEFT + SHAFT_RIGHT) * 0.5 else -1.0
+	add_child(pair)
+	_counterweights[index] = pair
+	_hero.ledge_landed.connect(pair.board)
+	_hero.ledge_departed.connect(pair.leave)
+	return pair
 
 
 func _place_next_ledge(ledge: PlatformerLedge) -> Vector2:
@@ -220,7 +247,14 @@ func _place_next_ledge(ledge: PlatformerLedge) -> Vector2:
 		rise = _SPRING_EXIT_RISE
 	if ledge.variant in [PlatformerLedge.Variant.MOVING, PlatformerLedge.Variant.KICKBACK]:
 		x = _place_transport(ledge)
-	elif _has_runup_exit(_last_built_variant):
+	elif ledge.variant == PlatformerLedge.Variant.STICKY:
+		ledge.surface_width = _RUNUP_WIDTH
+		rise = _STICKY_ENTRY_RISE
+		x = _sticky_step_x(ledge.surface_width, _STICKY_ENTRY_GAP)
+	elif _last_built_variant == PlatformerLedge.Variant.STICKY:
+		ledge.surface_width = minf(ledge.surface_width, _STICKY_EXIT_MAX_WIDTH)
+		x = _sticky_step_x(ledge.surface_width, _runup_exit_gap(rise))
+	elif _last_built_variant == PlatformerLedge.Variant.REVERSAL:
 		x = _place_offset_exit(ledge.surface_width, _runup_exit_gap(rise), Vector2(min_x, max_x))
 	elif _last_built_variant == PlatformerLedge.Variant.SPRING:
 		x = _place_offset_exit(ledge.surface_width, _SPRING_EXIT_GAP, Vector2(min_x, max_x))
@@ -229,7 +263,11 @@ func _place_next_ledge(ledge: PlatformerLedge) -> Vector2:
 		x = _place_offset_exit(ledge.surface_width, _REVEAL_SIDE_GAP, Vector2(min_x, max_x))
 	else:
 		x = _fit_variant_jump(ledge, x, Vector2(min_x, max_x))
-	if _has_runup_exit(ledge.variant):
+	if _next_variant == PlatformerLedge.Variant.STICKY:
+		ledge.surface_width = maxf(ledge.surface_width, _STICKY_APPROACH_WIDTH)
+		rise = mini(rise, _STICKY_APPROACH_MAX_RISE)
+		x = _place_sticky_approach(x, ledge.surface_width)
+	elif ledge.variant == PlatformerLedge.Variant.REVERSAL:
 		ledge.surface_width = maxf(ledge.surface_width, _RUNUP_WIDTH)
 		x = _reserve_exit_room(ledge, x, _runup_exit_gap(42))
 	elif ledge.variant == PlatformerLedge.Variant.SPRING:
@@ -238,8 +276,18 @@ func _place_next_ledge(ledge: PlatformerLedge) -> Vector2:
 	return Vector2(x, _last_exit_position.y - rise)
 
 
-func _has_runup_exit(variant: PlatformerLedge.Variant) -> bool:
-	return variant in [PlatformerLedge.Variant.STICKY, PlatformerLedge.Variant.REVERSAL]
+func _place_sticky_approach(x: float, width: float) -> float:
+	# Reserve the far-side exit before placing the approach, so it never flips back.
+	_sticky_direction = 1.0 if _last_exit_position.x <= (SHAFT_LEFT + SHAFT_RIGHT) * 0.5 else -1.0
+	var room: float = width * 0.5 + _STICKY_ENTRY_GAP + _RUNUP_WIDTH
+	room += _runup_exit_gap(42) + _STICKY_EXIT_MAX_WIDTH
+	if _sticky_direction > 0.0:
+		return clampf(x, COURSE_LEFT, _VARIANT_RIGHT - room)
+	return clampf(x, _VARIANT_LEFT + room, COURSE_RIGHT)
+
+
+func _sticky_step_x(width: float, gap: float) -> float:
+	return _last_exit_position.x + (_last_built_width * 0.5 + width * 0.5 + gap) * _sticky_direction
 
 
 func _runup_exit_gap(rise: int) -> float:
@@ -308,11 +356,8 @@ func _fit_variant_jump(ledge: PlatformerLedge, x: float, bounds: Vector2) -> flo
 
 
 func _choose_variant(index: int) -> PlatformerLedge.Variant:
-	if index < _FIRST_VARIANT or index % MILESTONE_INTERVAL == 0:
-		return PlatformerLedge.Variant.STANDARD
-	var beat: int = index % RECOVERY_INTERVAL
-	if (index >= TRAVERSE_START and beat == 0
-			or index >= COMBINATIONS_START and beat == RECOVERY_INTERVAL - 2):
+	# Leave a normal jump out of the crossing before the next variant.
+	if index < _FIRST_VARIANT or _is_protected_ledge(index) or _counterweights.has(index - 3):
 		return PlatformerLedge.Variant.STANDARD
 
 	var band_start: int = _FIRST_VARIANT
@@ -337,16 +382,40 @@ func _choose_variant(index: int) -> PlatformerLedge.Variant:
 	if (_variants_in_window >= quota or index < next_slot
 			or index - _last_variant < _VARIANT_SPACING):
 		return PlatformerLedge.Variant.STANDARD
-	_variants_in_window += 1
-	_last_variant = index
 	if _variant_pool.is_empty():
 		for variant: PlatformerLedge.Variant in PlatformerLedge.Variant.values():
 			if variant != PlatformerLedge.Variant.STANDARD:
 				_variant_pool.append(variant)
-	var slot: int = _variant_rng.randi_range(0, _variant_pool.size() - 1)
+	var crossing_fits: bool = (
+		(index - 1) % MILESTONE_INTERVAL != 0
+		and not _is_protected_ledge(index + 1) and not _is_protected_ledge(index + 2)
+	)
+	var sticky_fits: bool = not _is_protected_ledge(index - 1) and not _is_protected_ledge(index + 1)
+	var eligible: Array[int] = []
+	for slot: int in _variant_pool.size():
+		var candidate: PlatformerLedge.Variant = _variant_pool[slot]
+		if candidate == PlatformerLedge.Variant.COUNTERWEIGHT and not crossing_fits:
+			continue
+		if candidate == PlatformerLedge.Variant.STICKY and not sticky_fits:
+			continue
+		eligible.append(slot)
+	if eligible.is_empty():
+		return PlatformerLedge.Variant.STANDARD
+	_variants_in_window += 1
+	_last_variant = index
+	var slot: int = eligible[_variant_rng.randi_range(0, eligible.size() - 1)]
 	var variant: PlatformerLedge.Variant = _variant_pool[slot]
 	_variant_pool.remove_at(slot)
 	return variant
+
+
+func _is_protected_ledge(index: int) -> bool:
+	var beat: int = index % RECOVERY_INTERVAL
+	return (
+		index % MILESTONE_INTERVAL == 0
+		or (index >= TRAVERSE_START and beat == 0)
+		or (index >= COMBINATIONS_START and beat == RECOVERY_INTERVAL - 2)
+	)
 
 
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
@@ -355,7 +424,7 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 		return
 	var previous_highest: int = _highest
 	_highest = ledge.height_index
-	_highest_y = ledge.position.y
+	_highest_y = to_local(ledge.global_position).y
 	_camera.position.y = _highest_y - CAMERA_LEAD
 	_score_label.text = "HIGHEST LEDGE   %d" % _highest
 	_build_through(_highest + LOOKAHEAD)
@@ -461,6 +530,8 @@ func _advance_crumble(delta: float) -> void:
 	if _crumble_progress >= 1.0 and _next_retirement <= _highest:
 		if _ledges[_next_retirement].is_first_crossing():
 			return
+		if _counterweights.has(_next_retirement) and _counterweights[_next_retirement].holds_crumble():
+			return
 		# Give the player one boarding window even if the ledge is across the shaft.
 		if _next_retirement == _highest and _ledges[_highest + 1].is_boarding_pending():
 			return
@@ -470,6 +541,10 @@ func _advance_crumble(delta: float) -> void:
 
 func _remove_oldest() -> PlatformerLedge:
 	var ledge: PlatformerLedge = _ledges[_next_retirement]
+	if _counterweights.has(_next_retirement):
+		_counterweights[_next_retirement].retire()
+		_counterweights.erase(_next_retirement)
+		_ledges.erase(_next_retirement + 1)
 	_ledges.erase(_next_retirement)
 	_landmarks.erase(_next_retirement)
 	_next_retirement += 1
