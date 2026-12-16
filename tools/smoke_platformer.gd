@@ -16,8 +16,10 @@ func _initialize() -> void:
 	_test_variant_schedule()
 	await _test_variant_surfaces()
 	await _test_runup_exit()
+	await _test_sticky_crossing()
 	await _test_reveal_visibility()
 	await _test_motion_variants()
+	await _test_counterweight_encounter()
 	await _test_transport_crumble()
 	await _test_timed_variants()
 	await _test_consumed_ledge_retirement()
@@ -77,9 +79,13 @@ func _test_variant_schedule() -> void:
 	var rebuilt: PlatformerRun = RUN_SCENE.instantiate()
 	rebuilt.variant_seed = VARIANT_SEED
 	root.add_child(rebuilt)
-	for limit: int in [40, 134, 220, 339]:
+	for limit: int in [40, 18, 134, 78, 220, 339]:
 		rebuilt.call("_build_through", limit)
 	var rebuilt_ledges: Node2D = rebuilt.get_node("Ledges")
+	_expect(
+		rebuilt_ledges.get_child_count() == sequence.size(),
+		"Repeated lookahead requests must not duplicate route ledges or their controllers.",
+	)
 	for ledge: PlatformerLedge in rebuilt_ledges.get_children():
 		_expect(ledge.variant == sequence[ledge.height_index], "Build order changed the variant.")
 	rebuilt.free()
@@ -119,10 +125,38 @@ func _first_variant(ledges: Node2D, variant: PlatformerLedge.Variant) -> Platfor
 
 
 func _expect_variant_geometry(ledges: Node2D) -> void:
+	var first: PlatformerLedge = _first_variant(ledges, KIND.COUNTERWEIGHT)
+	if first == null:
+		_expect(false, "The seeded course should contain a counterweight.")
+		return
+	var sample: int = first.height_index
+	var sample_approach: PlatformerLedge = ledges.get_child(sample - 1)
 	for index: int in range(1, ledges.get_child_count() - 1):
 		var ledge: PlatformerLedge = ledges.get_child(index)
 		var previous: PlatformerLedge = ledges.get_child(index - 1)
 		var following: PlatformerLedge = ledges.get_child(index + 1)
+		if ledge.variant == KIND.COUNTERWEIGHT and index + 2 < ledges.get_child_count():
+			for offset: int in range(3):
+				var step: PlatformerLedge = ledges.get_child(index + offset)
+				var original: PlatformerLedge = ledges.get_child(sample + offset)
+				var delta: Vector2 = step.position - previous.position
+				var sample_delta: Vector2 = original.position - sample_approach.position
+				var left: float = step.position.x - step.surface_width * 0.5
+				var right: float = step.position.x + step.surface_width * 0.5
+				var height: int = step.height_index
+				_expect(
+					is_equal_approx(absf(delta.x), absf(sample_delta.x))
+					and is_equal_approx(delta.y, sample_delta.y)
+					and step.surface_width == original.surface_width
+					and left >= 24.0 and right <= 616.0,
+					"Every pair should fit the shaft and reuse the proven crossing geometry.",
+				)
+				_expect(
+					height % 50 != 0 and not (height >= 120 and height % 7 == 0)
+					and not (height >= 220 and height % 7 == 5)
+					and (offset == 0 or step.variant == KIND.STANDARD),
+					"A counterweight must leave its partner and exit clear of other variants.",
+				)
 		if ledge.variant == KIND.REVEAL:
 			_expect(
 				previous.hints_reveal and not ledge.visible and _is_solid(ledge),
@@ -141,6 +175,17 @@ func _expect_variant_geometry(ledges: Node2D) -> void:
 			_expect(
 				ledge.surface_width >= 160.0 and gap >= 63.0 and gap <= 77.0,
 				"Sticky and reversal ledges should provide a run-up and a reachable exit gap.",
+			)
+		if ledge.variant == KIND.STICKY:
+			var heading: float = signf(ledge.position.x - previous.position.x)
+			var entry_gap: float = absf(ledge.position.x - previous.position.x)
+			entry_gap -= (previous.surface_width + ledge.surface_width) * 0.5
+			_expect(
+				heading * (following.position.x - ledge.position.x) > 0.0
+				and entry_gap >= 50.0 and previous.position.y - ledge.position.y >= 60.0
+				and following.position.x - following.surface_width * 0.5 >= 24.0
+				and following.position.x + following.surface_width * 0.5 <= 616.0,
+				"Sticky entry should land on the opposite side from a reachable exit.",
 			)
 		if ledge.variant == KIND.SPRING or ledge.variant == KIND.RHYTHM:
 			_expect(
@@ -317,6 +362,68 @@ func _test_runup_exit() -> void:
 		await _free_variant_hero(hero)
 
 
+func _test_sticky_crossing() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.variant_seed = VARIANT_SEED
+	root.add_child(run)
+	run.set_physics_process(false)
+	run.call("_build_through", 340)
+	var hero: PlatformerHero = run.get_node("Hero")
+	var ledges: Node2D = run.get_node("Ledges")
+	var early: PlatformerLedge = _first_variant(ledges, KIND.STICKY)
+	var late: PlatformerLedge = null
+	for ledge: PlatformerLedge in ledges.get_children():
+		if ledge.height_index >= 220 and ledge.variant == KIND.STICKY:
+			late = ledge
+			break
+	_expect(late != null, "The seeded late climb should have a sticky ledge.")
+	for sticky: PlatformerLedge in [early, late]:
+		if sticky == null:
+			continue
+		var approach: PlatformerLedge = _find_ledge(ledges, sticky.height_index - 1)
+		var exit: PlatformerLedge = _find_ledge(ledges, sticky.height_index + 1)
+		var direction: float = signf(sticky.position.x - approach.position.x)
+		var action: StringName = &"move_right" if direction > 0.0 else &"move_left"
+		hero.position = approach.position + Vector2.UP
+		hero.velocity = Vector2.ZERO
+		await _frames(8)
+		Input.action_press(action)
+		for frame: int in range(60):
+			if not hero.is_on_floor():
+				break
+			await physics_frame
+		await _frames(4)
+		Input.action_press(&"jump")
+		for frame: int in range(45):
+			await physics_frame
+			if _standing_on(hero, sticky):
+				break
+		Input.action_release(&"jump")
+		Input.action_release(action)
+		_expect(_standing_on(hero, sticky), "A full-speed coyote jump should reach the sticky ledge.")
+		var landing_x: float = hero.position.x
+		await physics_frame
+		Input.action_press(action)
+		for frame: int in range(40):
+			if direction * (hero.position.x - landing_x) >= 32.0 or not _standing_on(hero, sticky):
+				break
+			await physics_frame
+		_expect(_standing_on(hero, sticky), "There should still be sticky surface after a short walk.")
+		await _jump_to_side_ledge(hero, exit, hero.position.x)
+		_expect(
+			int(run.get("_highest")) < exit.height_index,
+			"Even a deep landing should require more than 32 px of sticky traversal.",
+		)
+		hero.position = Vector2(landing_x, sticky.position.y - 1.0)
+		hero.velocity = Vector2.ZERO
+		await _frames(8)
+		var takeoff: float = sticky.position.x + direction * (sticky.surface_width * 0.5 - 12.0)
+		await _jump_to_side_ledge(hero, exit, takeoff)
+		_expect(_standing_on(hero, exit), "Walking across the sticky ledge should reach the exit.")
+	run.queue_free()
+	await process_frame
+
+
 func _test_reveal_visibility() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
 	run.variant_seed = VARIANT_SEED
@@ -381,9 +488,10 @@ func _test_reveal_visibility() -> void:
 	Input.action_release(&"jump")
 	await _frames(44)
 	_expect(hero.is_on_floor() and hidden.visible, "Landing back on the hidden ledge reveals it.")
-	Input.action_press(&"move_right")
+	var walk_off: StringName = &"move_right" if hidden.position.x < 320.0 else &"move_left"
+	Input.action_press(walk_off)
 	await _frames(30)
-	Input.action_release(&"move_right")
+	Input.action_release(walk_off)
 	_expect(not hidden.visible and _is_solid(hidden), "Walking off also hides the ledge.")
 	run.queue_free()
 	await process_frame
@@ -417,6 +525,206 @@ func _test_motion_variants() -> void:
 			"Moving ledges should return to entry; kickback should stay at its exit.",
 		)
 		await _free_variant_hero(hero)
+
+
+func _test_counterweight_encounter() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.variant_seed = VARIANT_SEED
+	root.add_child(run)
+	run.show_hero(HeroData.create("Counterweight smoke"))
+	var hero: PlatformerHero = run.get_node("Hero")
+	hero.ledge_landed.connect(_on_ledge_landed)
+	var ledges: Node2D = run.get_node("Ledges")
+	var pairs: Dictionary[int, PlatformerCounterweight] = run.get("_counterweights")
+	_expect(pairs.is_empty(), "The pair should not be at the starting ledge.")
+	run.call("_build_through", 180)
+	var near: PlatformerLedge = _first_variant(ledges, KIND.COUNTERWEIGHT)
+	var start: int = near.height_index
+	await _frames(8)
+	var approach: PlatformerLedge = _find_ledge(ledges, 0)
+	for index: int in range(1, start):
+		var target: PlatformerLedge = _find_ledge(ledges, index)
+		await _jump_to(hero, approach, target)
+		if not _standing_on(hero, target):
+			_expect(false, "The normal route should reach the first pair (missed %d)." % index)
+			run.queue_free()
+			await process_frame
+			return
+		approach = target
+
+	var pair: PlatformerCounterweight = pairs[start]
+	var far: PlatformerLedge = _find_ledge(ledges, start + 1)
+	var exit: PlatformerLedge = _find_ledge(ledges, start + 2)
+	var near_home: Vector2 = near.position
+	var far_home: Vector2 = far.position
+	var later: int = -1
+	for index: int in pairs:
+		if index > far.height_index:
+			later = index
+			break
+	_expect(later > 0, "The seeded pool should create more than one pair.")
+	await _frames(3)
+	_expect(
+		near.position == near_home and far.position == far_home,
+		"The unloaded pair should start at rest beside the normal route.",
+	)
+	await _board_counterweight(hero, approach, near)
+	_expect(_standing_on(hero, near), "The approach should reach the near deck.")
+	run.set_physics_process(false)
+	for step: int in range(start):
+		if int(run.get("_next_retirement")) >= start:
+			break
+		run.call("_advance_crumble", 4.0)
+	run.call("_advance_crumble", 4.0)
+	_expect(
+		pair.is_physics_processing() and pair.holds_crumble(),
+		"Bottom-up crumble must give the first rider time to cross.",
+	)
+	await _frames(8)
+	_expect(
+		_standing_on(hero, near) and near.position.y > near_home.y
+		and far.position.y < far_home.y
+		and near.position.x == near_home.x and far.position.x == far_home.x,
+		"The loaded near deck should carry the hero without either deck moving sideways.",
+	)
+	await _frames(24)
+	_expect(
+		_standing_on(hero, near) and far.position.y < far_home.y - 20.0,
+		"Waiting for the decks should raise the far deck into the crossing position.",
+	)
+	await _cross_counterweight(hero, near, far, exit)
+	_expect(_standing_on(hero, exit), "The raised deck should reach the exit ledge.")
+	await _frames(195)
+	_expect(
+		near.position.is_equal_approx(near_home) and far.position.is_equal_approx(far_home),
+		"Both decks should return to rest after the dismount window.",
+	)
+	run.call("_advance_crumble", 4.0)
+	await _frames(12)
+	var near_art: NinePatchRect = near.get_node("Art")
+	var far_art: NinePatchRect = far.get_node("Art")
+	_expect(
+		near_art.modulate != Color.WHITE and far_art.modulate != Color.WHITE
+		and _is_solid(near) and _is_solid(far),
+		"Both required decks should warn before losing support together.",
+	)
+	await _frames(40)
+	_expect(
+		not is_instance_valid(pair) and not is_instance_valid(near) and not is_instance_valid(far)
+		and _standing_on(hero, exit),
+		"The pair should crumble without taking out the exit.",
+	)
+	_expect(
+		pairs.has(later) and is_instance_valid(pairs[later]) and _is_solid(_find_ledge(ledges, later)),
+		"Crumbling the first pair must leave later pairs intact.",
+	)
+	run.queue_free()
+	await process_frame
+	await _test_counterweight_retry()
+
+
+func _test_counterweight_retry() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = 42
+	run.variant_seed = 42
+	root.add_child(run)
+	run.set_physics_process(false)
+	run.call("_build_through", 110)
+	var hero: PlatformerHero = run.get_node("Hero")
+	var ledges: Node2D = run.get_node("Ledges")
+	var near: PlatformerLedge = _first_variant(ledges, KIND.COUNTERWEIGHT)
+	var entry: PlatformerLedge = _find_ledge(ledges, near.height_index - 1)
+	var far: PlatformerLedge = _find_ledge(ledges, near.height_index + 1)
+	var exit: PlatformerLedge = _find_ledge(ledges, near.height_index + 2)
+	var direction: float = signf(far.position.x - near.position.x)
+	hero.position = entry.position + Vector2.UP
+	await _frames(8)
+	var entry_edge: float = entry.position.x + direction * (entry.surface_width * 0.5 - 2.0)
+	await _jump_to_side_ledge(hero, far, entry_edge)
+	_expect(int(run.get("_highest")) < far.height_index, "The approach must not skip the near deck.")
+	hero.position = entry.position + Vector2.UP
+	hero.velocity = Vector2.ZERO
+	await _frames(82)
+	var near_edge: float = near.position.x + direction * (near.surface_width * 0.5 - 2.0)
+	hero.position = Vector2(near_edge, near.position.y - 1.0)
+	hero.velocity = Vector2.ZERO
+	for frame: int in range(8):
+		await physics_frame
+		if _standing_on(hero, near):
+			break
+	_expect(_standing_on(hero, near), "The skip attempt should start at the edge of A.")
+	await _jump_to_side_ledge(hero, exit, hero.position.x)
+	_expect(
+		int(run.get("_highest")) < exit.height_index,
+		"Even at its highest, A must not reach the exit ledge.",
+	)
+
+	hero.position = entry.position + Vector2.UP
+	hero.velocity = Vector2.ZERO
+	await _frames(82)
+	hero.position = Vector2(near_edge, near.position.y - 1.0)
+	hero.velocity = Vector2.ZERO
+	for frame: int in range(8):
+		await physics_frame
+		if _standing_on(hero, near):
+			break
+	await _jump_to_side_ledge(hero, far, hero.position.x)
+	_expect(_standing_on(hero, far), "A quick transfer should land on B while it is still low.")
+
+	Input.action_press(&"jump")
+	await _frames(48)
+	Input.action_release(&"jump")
+	_expect(
+		_standing_on(hero, far) and int(run.get("_highest")) == far.height_index,
+		"Transferring too soon must leave B too low to reach the exit.",
+	)
+	await _jump_to_side_ledge(hero, near, hero.position.x)
+	_expect(_standing_on(hero, near), "The player should be able to jump back to A to retry.")
+	run.queue_free()
+	await process_frame
+
+
+func _board_counterweight(
+	hero: PlatformerHero, entry: PlatformerLedge, near: PlatformerLedge,
+) -> void:
+	var direction: float = signf(near.position.x - entry.position.x)
+	var edge: float = entry.position.x + direction * (entry.surface_width * 0.5 - 15.0)
+	await _jump_to_side_ledge(hero, near, edge)
+
+
+func _cross_counterweight(
+	hero: PlatformerHero, near: PlatformerLedge, far: PlatformerLedge, exit: PlatformerLedge,
+) -> void:
+	var direction: float = signf(far.position.x - near.position.x)
+	var edge: float = near.position.x + direction * (near.surface_width * 0.5 - 2.0)
+	await _jump_to_side_ledge(hero, far, edge)
+	_expect(_standing_on(hero, far), "Waiting for the decks should make the transfer reachable.")
+	await _frames(8)
+	await _jump_to_side_ledge(hero, exit, hero.position.x)
+
+
+func _jump_to_side_ledge(hero: PlatformerHero, target: PlatformerLedge, launch_x: float) -> void:
+	var direction: float = signf(target.global_position.x - hero.global_position.x)
+	var side: StringName = &"move_right" if direction > 0.0 else &"move_left"
+	Input.action_press(side)
+	for frame: int in range(45):
+		if direction * (launch_x - hero.position.x) <= 0.0 or not hero.is_on_floor():
+			break
+		await physics_frame
+	Input.action_press(&"jump")
+	for frame: int in range(48):
+		await physics_frame
+		if direction * (target.global_position.x - hero.global_position.x) <= 6.0:
+			Input.action_release(side)
+		if _standing_on(hero, target):
+			break
+	Input.action_release(side)
+	Input.action_release(&"jump")
+	await _frames(4)
+
+
+func _standing_on(hero: PlatformerHero, ledge: PlatformerLedge) -> bool:
+	return hero.is_on_floor() and hero.get("_ground_ledge") == ledge
 
 
 func _test_transport_crumble() -> void:
@@ -580,7 +888,10 @@ func _test_climb_and_fall() -> void:
 	var high_index: int = 334 # Stop on a standard ledge to measure the clock-driven crumble.
 	var previous: PlatformerLedge = ledges.get_child(0)
 	var opening: Vector3 = Vector3.ZERO
+	var opening_samples: int = 0
+	var finale_samples: int = 0
 	var finale: Vector3 = Vector3.ZERO
+	var counterweight_start: int = -3
 	var precision_jumps: int = 0
 	var pinpoint_landings: int = 0
 	var first_pinpoint: int = high_index
@@ -616,10 +927,20 @@ func _test_climb_and_fall() -> void:
 		var shift: float = absf(landing_x - launch_x)
 		var gap: float = shift - (target.surface_width + previous.surface_width) * 0.5
 		var dimensions := Vector3(target.surface_width, gap, previous.position.y - target.position.y)
-		if target_index <= 40:
+		if target.variant == KIND.COUNTERWEIGHT:
+			counterweight_start = target_index
+		var crossing_step: int = target_index - counterweight_start
+		var following: PlatformerLedge = _find_ledge(ledges, target_index + 1)
+		var sticky_step: bool = (
+			target.variant == KIND.STICKY or previous.variant == KIND.STICKY
+			or (following != null and following.variant == KIND.STICKY)
+		)
+		if target_index <= 40 and crossing_step > 2 and not sticky_step:
 			opening += dimensions
-		elif target_index > high_index - 40:
+			opening_samples += 1
+		elif target_index > high_index - 40 and crossing_step > 2 and not sticky_step:
 			finale += dimensions
+			finale_samples += 1
 			if target.surface_width <= 42.0 and gap >= 65.0:
 				precision_jumps += 1
 		if target.surface_width == 22.0:
@@ -637,7 +958,17 @@ func _test_climb_and_fall() -> void:
 			shape.size.x == target.surface_width and art.size.x == shape.size.x + 4.0,
 			"Each ledge's collision must match its walkable art.",
 		)
-		await _jump_to(hero, previous, target)
+		if crossing_step == 1:
+			await _frames(32)
+			var direction: float = signf(target.position.x - previous.position.x)
+			var edge: float = previous.position.x + direction * (previous.surface_width * 0.5 - 2.0)
+			await _jump_to_side_ledge(hero, target, edge)
+		elif crossing_step == 0:
+			await _board_counterweight(hero, previous, target)
+		elif crossing_step == 2:
+			await _jump_to_side_ledge(hero, target, hero.position.x)
+		else:
+			await _jump_to(hero, previous, target)
 		if _last_landing != target_index:
 			_expect(false, "The hero could not land on ledge %d." % target_index)
 			break
@@ -659,7 +990,7 @@ func _test_climb_and_fall() -> void:
 			_find_ledge(ledges, 50) == null and _find_ledge(ledges, 300) == null,
 			"Milestone platforms and their landmarks should free after scrolling off-screen.",
 		)
-		var change: Vector3 = (finale - opening) / 40.0
+		var change: Vector3 = finale / float(finale_samples) - opening / float(opening_samples)
 		_expect(
 			change.x < -50.0 and change.y > 75.0 and change.z > 4.0,
 			"Late ledges should have smaller landing areas and wider edge-to-edge gaps.",

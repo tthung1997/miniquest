@@ -14,6 +14,7 @@ enum Variant {
 	KICKBACK,
 	RHYTHM,
 	REVEAL,
+	COUNTERWEIGHT,
 }
 
 const FADE_TIME: float = 0.2
@@ -32,6 +33,7 @@ const _BADGES: Array[Texture2D] = [
 	preload("res://assets/sprites/platformer/ledge_kickback.svg"),
 	preload("res://assets/sprites/platformer/ledge_rhythm.svg"),
 	null,
+	null,
 ]
 const _REVEAL_HINT: Texture2D = preload("res://assets/sprites/platformer/ledge_reveal.svg")
 const _MOVE_TIME: float = 2.2
@@ -47,6 +49,7 @@ var landmark: PlatformerLandmark = null
 var variant: Variant = Variant.STANDARD
 var travel: float = 0.0
 var hints_reveal: bool = false
+var face_badge: Texture2D
 
 var _origin_x: float = 0.0
 var _elapsed: float = 0.0
@@ -72,12 +75,15 @@ func _ready() -> void:
 		_art.patch_margin_right = margin
 	_art.size.x = art_width
 	_art.position.x = -_art.size.x * 0.5
-	_badge.texture = _REVEAL_HINT if hints_reveal else _BADGES[variant]
+	if face_badge != null:
+		_badge.texture = face_badge
+	else:
+		_badge.texture = _REVEAL_HINT if hints_reveal else _BADGES[variant]
 	_badge.position.x = art_width * 0.5
 	_badge.flip_h = variant == Variant.KICKBACK and travel < 0.0
 	_origin_x = position.x
 	visible = variant != Variant.REVEAL
-	sync_to_physics = variant == Variant.MOVING or variant == Variant.KICKBACK
+	sync_to_physics = sync_to_physics or variant == Variant.MOVING or variant == Variant.KICKBACK
 	set_physics_process(variant == Variant.MOVING or variant == Variant.RHYTHM)
 
 
