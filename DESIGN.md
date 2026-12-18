@@ -663,6 +663,9 @@ player's time and lets them practise a specific mode.
 **Start Quest** opens the list in the hub. Arena starts the Meadow run;
 Platformer starts a three-minute Briarwood climb scored by the highest ledge
 landed on. Use A/D or Left/Right to move and hold W or Up for a full jump.
+The base ledge layout is rolled anew each run. Set a nonzero `course_seed` to
+repeat the base layout, and set both `course_seed` and `variant_seed` to
+replay the same layout with the same variants.
 The first 40 ledges are forgiving. Landings then narrow and the gaps between
 ledge edges grow, rewarding takeoff near the edge rather than from the center.
 Past ledge 220, harder jumps appear in short sequences with occasional
@@ -676,8 +679,7 @@ ending changes the hero's progress or equipment.
 
 Starting at ledge 24, nine types share one pool: sticky, single-use,
 reversal, moving, spring, kickback, rhythm, reveal, and counterweight. Each run
-draws every type once before shuffling again. A nonzero variant
-seed repeats the order for testing. The climb aims for two variants
+draws every type once before shuffling again. The climb aims for two variants
 per 20 ledges through 119, three through 219, and four thereafter, with at least
 two standard ledges between variants. Milestones, recovery ledges, and
 pinpoint jumps stay standard. Ledge badges distinguish the mechanics: sticky
