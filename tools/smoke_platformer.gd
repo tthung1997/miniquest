@@ -5,7 +5,9 @@ const RUN_SCENE: PackedScene = preload("res://scenes/quests/platformer_run.tscn"
 const HERO_SCENE: PackedScene = preload("res://scenes/quests/platformer_hero.tscn")
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
 const KIND = PlatformerLedge.Variant
+const COURSE_SEED: int = 4826
 const VARIANT_SEED: int = 4826
+const OPENING_SAMPLE: int = 20
 
 var _failures: int = 0
 var _last_landing: int = -1
@@ -14,8 +16,10 @@ var _last_landing: int = -1
 func _initialize() -> void:
 	await process_frame
 	_test_variant_schedule()
+	_test_course_seeds()
 	await _test_variant_surfaces()
-	await _test_runup_exit()
+	await _test_runup_exit(COURSE_SEED, VARIANT_SEED)
+	await _test_runup_exit(42, 81273)
 	await _test_sticky_crossing()
 	await _test_reveal_visibility()
 	await _test_motion_variants()
@@ -32,6 +36,7 @@ func _initialize() -> void:
 
 func _test_variant_schedule() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	root.add_child(run)
 	run.call("_build_through", 339)
@@ -76,35 +81,16 @@ func _test_variant_schedule() -> void:
 	)
 	run.free()
 
-	var rebuilt: PlatformerRun = RUN_SCENE.instantiate()
-	rebuilt.variant_seed = VARIANT_SEED
-	root.add_child(rebuilt)
-	for limit: int in [40, 18, 134, 78, 220, 339]:
-		rebuilt.call("_build_through", limit)
-	var rebuilt_ledges: Node2D = rebuilt.get_node("Ledges")
-	_expect(
-		rebuilt_ledges.get_child_count() == sequence.size(),
-		"Repeated lookahead requests must not duplicate route ledges or their controllers.",
-	)
-	for ledge: PlatformerLedge in rebuilt_ledges.get_children():
-		_expect(ledge.variant == sequence[ledge.height_index], "Build order changed the variant.")
-	rebuilt.free()
 
-	for seed_value: int in [1, 42, 81273]:
-		var alternate: PlatformerRun = RUN_SCENE.instantiate()
-		alternate.course_seed = seed_value
-		alternate.variant_seed = seed_value
-		root.add_child(alternate)
-		alternate.call("_build_through", 339)
-		_expect_variant_geometry(alternate.get_node("Ledges"))
-		alternate.free()
-
+func _test_course_seeds() -> void:
+	var opening_layouts: Dictionary[Array, bool] = {}
 	var random_orders: Dictionary[Array, bool] = {}
-	for attempt: int in range(4):
+	for attempt: int in range(8):
 		var random_run: PlatformerRun = RUN_SCENE.instantiate()
 		root.add_child(random_run)
 		random_run.call("_build_through", 110)
 		var random_ledges: Node2D = random_run.get_node("Ledges")
+		opening_layouts[_geometry(random_ledges, OPENING_SAMPLE)] = true
 		var order: Array[PlatformerLedge.Variant] = []
 		for ledge: PlatformerLedge in random_ledges.get_children():
 			if ledge.variant != KIND.STANDARD:
@@ -113,7 +99,115 @@ func _test_variant_schedule() -> void:
 				break
 		random_orders[order] = true
 		random_run.free()
+	_expect(opening_layouts.size() > 1, "Default runs should vary the opening before any variants.")
 	_expect(random_orders.size() > 1, "Default runs should not reuse a fixed platform order.")
+
+	var original: PlatformerRun = RUN_SCENE.instantiate()
+	original.course_seed = COURSE_SEED
+	original.variant_seed = VARIANT_SEED
+	root.add_child(original)
+	original.call("_build_through", 339)
+	var original_ledges: Node2D = original.get_node("Ledges")
+	var rebuilt: PlatformerRun = RUN_SCENE.instantiate()
+	rebuilt.course_seed = COURSE_SEED
+	rebuilt.variant_seed = VARIANT_SEED
+	root.add_child(rebuilt)
+	for limit: int in [40, 18, 134, 78, 220, 339]:
+		rebuilt.call("_build_through", limit)
+	var rebuilt_ledges: Node2D = rebuilt.get_node("Ledges")
+	_expect(
+		_geometry(rebuilt_ledges, 340) == _geometry(original_ledges, 340)
+		and _variants(rebuilt_ledges) == _variants(original_ledges),
+		"Matching seeds must reproduce geometry and variants regardless of lookahead requests.",
+	)
+	rebuilt.free()
+
+	for layout_seed: int in [1, 42, 81273, -7, COURSE_SEED]:
+		for shuffle_seed: int in [1, 42, 81273, VARIANT_SEED]:
+			var run: PlatformerRun = RUN_SCENE.instantiate()
+			run.course_seed = layout_seed
+			run.variant_seed = shuffle_seed
+			root.add_child(run)
+			run.call("_build_through", 551)
+			var ledges: Node2D = run.get_node("Ledges")
+			if layout_seed == COURSE_SEED:
+				_expect(
+					_geometry(ledges, OPENING_SAMPLE) == _geometry(original_ledges, OPENING_SAMPLE),
+					"Changing only the variant seed must preserve the base opening.",
+				)
+			if shuffle_seed == VARIANT_SEED:
+				_expect(
+					_variants(ledges).slice(0, 340) == _variants(original_ledges),
+					"Changing only the layout seed must preserve the variant schedule.",
+				)
+			_expect_variant_geometry(ledges)
+			_expect_jump_geometry(run, ledges)
+			run.free()
+	original.free()
+
+
+func _geometry(ledges: Node2D, count: int) -> Array[Vector4]:
+	var geometry: Array[Vector4] = []
+	for index: int in mini(count, ledges.get_child_count()):
+		var ledge: PlatformerLedge = ledges.get_child(index)
+		geometry.append(Vector4(ledge.position.x, ledge.position.y, ledge.surface_width, ledge.travel))
+	return geometry
+
+
+func _variants(ledges: Node2D) -> PackedInt32Array:
+	var variants: PackedInt32Array = PackedInt32Array()
+	for ledge: PlatformerLedge in ledges.get_children():
+		variants.append(ledge.variant)
+	return variants
+
+
+func _expect_jump_geometry(run: PlatformerRun, ledges: Node2D) -> void:
+	var hero: PlatformerHero = run.get_node("Hero")
+	var last_counterweight: int = -3
+	for index: int in range(1, ledges.get_child_count()):
+		var source: PlatformerLedge = ledges.get_child(index - 1)
+		var target: PlatformerLedge = ledges.get_child(index)
+		if target.variant == KIND.COUNTERWEIGHT:
+			last_counterweight = index
+		# The two moving-deck jumps use the authored geometry checked separately.
+		if index - last_counterweight in [1, 2]:
+			continue
+		var rise: float = source.position.y - target.position.y
+		var gap: float = absf(target.position.x - (source.position.x + source.travel))
+		gap -= (source.surface_width + target.surface_width) * 0.5
+		var speed: float = (
+			PlatformerLedge.SPRING_SPEED if source.variant == KIND.SPRING else hero.jump_speed
+		)
+		var apex: float = speed * speed / (2.0 * hero.gravity)
+		var flight: float = speed / hero.gravity + sqrt(
+			2.0 * maxf(0.0, apex - rise) / (hero.gravity * hero.FALL_GRAVITY_MULTIPLIER)
+		)
+		var context: String = "Ledge %d (course %d, variants %d)" % [
+			index, run.course_seed, run.variant_seed,
+		]
+		_expect(
+			rise <= apex and gap + 12.0 <= flight * hero.move_speed,
+			"%s must be reachable (rise %.1f, edge gap %.1f)." % [context, rise, gap],
+		)
+		if index % PlatformerRun.MILESTONE_INTERVAL == 0:
+			_expect(
+				target.landmark != null and target.variant == KIND.STANDARD
+				and target.surface_width >= target.landmark.data.platform_width
+				and target.position.x - target.surface_width * 0.5 >= PlatformerRun.SHAFT_LEFT
+				and target.position.x + target.surface_width * 0.5 <= PlatformerRun.SHAFT_RIGHT,
+				"%s must fit its milestone landmark inside the shaft." % context,
+			)
+		elif index >= PlatformerRun.TRAVERSE_START and index % PlatformerRun.RECOVERY_INTERVAL == 0:
+			_expect(
+				target.variant == KIND.STANDARD and target.surface_width >= 112.0,
+				"%s must remain a wide recovery ledge." % context,
+			)
+		elif (index >= PlatformerRun.PINPOINT_RAMP_END
+				and index % PlatformerRun.RECOVERY_INTERVAL == 5 and not target.hints_reveal):
+			_expect(
+				target.variant == KIND.STANDARD and target.surface_width in [22.0, 24.0],
+				"%s must retain its pinpoint landing width." % context,
+			)
 
 
 func _first_variant(ledges: Node2D, variant: PlatformerLedge.Variant) -> PlatformerLedge:
@@ -294,9 +388,10 @@ func _test_variant_surfaces() -> void:
 	await _free_variant_hero(spring_hero)
 
 
-func _test_runup_exit() -> void:
+func _test_runup_exit(layout_seed: int, shuffle_seed: int) -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
-	run.variant_seed = VARIANT_SEED
+	run.course_seed = layout_seed
+	run.variant_seed = shuffle_seed
 	root.add_child(run)
 	run.set_physics_process(false)
 	var run_hero: PlatformerHero = run.get_node("Hero")
@@ -364,6 +459,7 @@ func _test_runup_exit() -> void:
 
 func _test_sticky_crossing() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	root.add_child(run)
 	run.set_physics_process(false)
@@ -426,6 +522,7 @@ func _test_sticky_crossing() -> void:
 
 func _test_reveal_visibility() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	root.add_child(run)
 	run.set_physics_process(false)
@@ -529,6 +626,7 @@ func _test_motion_variants() -> void:
 
 func _test_counterweight_encounter() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	root.add_child(run)
 	run.show_hero(HeroData.create("Counterweight smoke"))
@@ -680,6 +778,9 @@ func _test_counterweight_retry() -> void:
 	)
 	await _jump_to_side_ledge(hero, near, hero.position.x)
 	_expect(_standing_on(hero, near), "The player should be able to jump back to A to retry.")
+	await _frames(32)
+	await _cross_counterweight(hero, near, far, exit)
+	_expect(_standing_on(hero, exit), "After a retry, the raised deck should reach the exit.")
 	run.queue_free()
 	await process_frame
 
@@ -729,6 +830,7 @@ func _standing_on(hero: PlatformerHero, ledge: PlatformerLedge) -> bool:
 
 func _test_transport_crumble() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	root.add_child(run)
 	run.set_physics_process(false)
@@ -802,6 +904,7 @@ func _test_timed_variants() -> void:
 
 func _test_consumed_ledge_retirement() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	root.add_child(run)
 	run.set_physics_process(false)
@@ -875,6 +978,7 @@ func _test_idle_crumble() -> void:
 
 func _test_climb_and_fall() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	run.duration_seconds = 480 # The bot centers each landing before lining up the next jump.
 	root.add_child(run)

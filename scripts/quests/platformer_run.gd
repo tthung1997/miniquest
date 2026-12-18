@@ -49,7 +49,8 @@ const _REVEAL_APPROACH_WIDTH: float = 124.0
 const _REVEAL_SIDE_GAP: float = 72.0
 
 @export_range(1, 600) var duration_seconds: int = 180
-@export var course_seed: int = 4826
+## Zero rolls a fresh base layout each run; a nonzero seed repeats it.
+@export var course_seed: int = 0
 ## Zero shuffles the variants anew each run; a nonzero seed repeats their order.
 @export var variant_seed: int = 0
 @export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
@@ -95,7 +96,10 @@ var _displayed_seconds: int = -1
 
 
 func _ready() -> void:
-	_course_rng.seed = course_seed
+	if course_seed == 0:
+		_course_rng.randomize()
+	else:
+		_course_rng.seed = course_seed
 	if variant_seed == 0:
 		_variant_rng.randomize()
 	else:
