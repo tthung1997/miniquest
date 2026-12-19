@@ -35,11 +35,14 @@ const DUST_LIGHT: Color = Color(0.76, 0.82, 0.80)
 const DUST_MOSS: Color = Color(0.62, 0.72, 0.46)
 const DUST_ALPHA_STEPS: float = 3.0
 const DUST_PEAK_ALPHA: float = 0.85
+const _SHOVE_EDGE_CLEARANCE: float = 28.0
+const _SHOVE_MIN_DISTANCE: float = 32.0
 
 @export var move_speed: float = 198.0
 @export var acceleration: float = 3000.0
 @export var jump_speed: float = 440.0
 @export var gravity: float = 1240.0
+@export_range(0.08, 0.3, 0.01, "suffix:s") var rock_shove_seconds: float = 0.16
 
 var _jump_buffer: float = 0.0
 var _coyote: float = 0.0
@@ -51,6 +54,8 @@ var _ground_ledge: PlatformerLedge = null
 var _reversal_in_air: bool = false
 var _spring_pending: bool = false
 var _spring_rising: bool = false
+var _shove_velocity: float = 0.0
+var _shove_left: float = 0.0
 
 @onready var _doll: PaperDoll = $PaperDoll
 
@@ -117,11 +122,18 @@ func _physics_process(delta: float) -> void:
 	):
 		speed *= STICKY_SPEED_MULTIPLIER
 		traction *= STICKY_TRACTION_MULTIPLIER
-	velocity.x = move_toward(velocity.x, direction * speed, traction * delta)
-
 	var pre_position: Vector2 = global_position
 	var pre_fall_speed: float = maxf(0.0, velocity.y)
+	var shoving: bool = _shove_left > 0.0
+	if shoving:
+		velocity.x = _shove_velocity * minf(_shove_left / delta, 1.0)
+		_shove_left = maxf(0.0, _shove_left - delta)
+	else:
+		velocity.x = move_toward(velocity.x, direction * speed, traction * delta)
 	move_and_slide()
+	if shoving and (_shove_left <= 0.0 or is_on_wall()):
+		_shove_left = 0.0
+		velocity.x = 0.0
 	_reversal_in_air = reversed and not is_on_floor()
 	if velocity.y >= 0.0:
 		_spring_rising = false
@@ -150,6 +162,23 @@ func show_hero(data: HeroData) -> void:
 	_doll.wear_armour(data.armour)
 	_doll.wear_boots(data.boots)
 	_doll.wield(data.weapon)
+
+
+func shove_off_ledge(boulder_x: float, landing_edges: Vector2) -> void:
+	if is_on_floor() and is_instance_valid(_ground_ledge):
+		var half_width: float = _ground_ledge.surface_width * 0.5
+		var center_x: float = _ground_ledge.global_position.x
+		landing_edges = Vector2(center_x - half_width, center_x + half_width)
+	var away: float = signf(global_position.x - boulder_x)
+	if is_zero_approx(away):
+		var midpoint: float = (landing_edges.x + landing_edges.y) * 0.5
+		away = -1.0 if global_position.x <= midpoint else 1.0
+	var edge: float = landing_edges.x if away < 0.0 else landing_edges.y
+	var clear_x: float = edge + away * _SHOVE_EDGE_CLEARANCE
+	var distance: float = maxf(_SHOVE_MIN_DISTANCE, away * (clear_x - global_position.x))
+	_shove_velocity = away * distance / rock_shove_seconds
+	_shove_left = rock_shove_seconds
+	_doll.hurt()
 
 
 func _find_ground_ledge(previous_ledge: PlatformerLedge) -> PlatformerLedge:

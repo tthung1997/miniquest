@@ -1,6 +1,8 @@
 ## Run with Godot --headless --fixed-fps 60 --script res://tools/smoke_platformer.gd.
 extends SceneTree
 
+enum RockCrossing { WAIT, RUSH, LOWER_LEDGE, UPPER_LEDGE, BELOW_CROSSING }
+
 const RUN_SCENE: PackedScene = preload("res://scenes/quests/platformer_run.tscn")
 const HERO_SCENE: PackedScene = preload("res://scenes/quests/platformer_hero.tscn")
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
@@ -11,12 +13,21 @@ const OPENING_SAMPLE: int = 20
 
 var _failures: int = 0
 var _last_landing: int = -1
+var _rock_hits: int = 0
 
 
 func _initialize() -> void:
 	await process_frame
 	_test_variant_schedule()
 	_test_course_seeds()
+	_test_rock_spacing()
+	var rock_layout: Dictionary[int, Vector2] = await _test_rock_crossing(RockCrossing.WAIT)
+	var replay_layout: Dictionary[int, Vector2] = await _test_rock_crossing(RockCrossing.LOWER_LEDGE)
+	_expect(rock_layout == replay_layout, "The same course and variant seeds should repeat rocks.")
+	await _test_rock_crossing(RockCrossing.UPPER_LEDGE)
+	await _test_rock_crossing(RockCrossing.RUSH)
+	await _test_rock_crossing(RockCrossing.BELOW_CROSSING)
+	await _test_rock_shove_at_walls()
 	await _test_variant_surfaces()
 	await _test_runup_exit(COURSE_SEED, VARIANT_SEED)
 	await _test_runup_exit(42, 81273)
@@ -144,6 +155,208 @@ func _test_course_seeds() -> void:
 			_expect_jump_geometry(run, ledges)
 			run.free()
 	original.free()
+
+
+func _test_rock_spacing() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
+	run.variant_seed = VARIANT_SEED
+	root.add_child(run)
+	var crossings: Dictionary[int, Vector2] = run.get("_rock_crossings")
+	var random: RandomNumberGenerator = RandomNumberGenerator.new()
+	random.seed = COURSE_SEED
+	var bands_seen: Dictionary[int, bool] = {}
+	var next_slot: int = 0
+	for index: int in range(PlatformerRun.LOOKAHEAD, 380):
+		run.call("_build_through", index + 1)
+		if not crossings.has(index - 1):
+			continue
+		var minimum_gap: int = 12 if index < 120 else (10 if index < 220 else 8)
+		_expect(index >= next_slot, "Rock crossings must not jump the seeded spacing gate.")
+		next_slot = index + random.randi_range(minimum_gap, minimum_gap + 4)
+		_expect(run.get("_next_rock_slot") == next_slot,
+			"Rock crossing at ledge %d should schedule its next slot in the right band." % index)
+		bands_seen[minimum_gap] = true
+	_expect(bands_seen.size() == 3, "The seeded route should exercise all rock spacing bands.")
+	run.free()
+
+
+func _test_rock_crossing(crossing: RockCrossing) -> Dictionary[int, Vector2]:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
+	run.variant_seed = VARIANT_SEED
+	root.add_child(run)
+	run.call("_build_through", 380)
+	var crossings: Dictionary[int, Vector2] = run.get("_rock_crossings")
+	var schedule: Dictionary[int, Vector2] = crossings.duplicate()
+	var indices: Array[int] = crossings.keys()
+	indices.sort()
+	if indices.is_empty():
+		_expect(false, "The climb should contain boulder crossings.")
+		run.free()
+		return schedule
+	var index: int = indices[0]
+	_expect(index >= 39 and index < 60, "The first boulder should arrive after the warm-up.")
+	_expect(indices.back() >= 320, "Boulders should still appear among narrow late ledges.")
+	var ledges: Node2D = run.get_node("Ledges")
+	if crossing in [RockCrossing.WAIT, RockCrossing.RUSH, RockCrossing.BELOW_CROSSING]:
+		var found_exposed_approach: bool = false
+		var sheltered_index: int = -1
+		for candidate: int in indices:
+			var candidate_approach: PlatformerLedge = _find_ledge(ledges, candidate)
+			var lane: Vector2 = schedule[candidate]
+			var offset: float = absf(candidate_approach.position.x - lane.x)
+			if offset < lane.y * 0.5:
+				found_exposed_approach = true
+			elif sheltered_index == -1 and offset >= lane.y * 0.5 + 12.0:
+				sheltered_index = candidate
+		if crossing == RockCrossing.WAIT:
+			_expect(found_exposed_approach, "A boulder may fall through the approach ledge itself.")
+		_expect(sheltered_index != -1, "This scenario needs an approach outside the fall path.")
+		if sheltered_index == -1:
+			run.free()
+			return schedule
+		index = sheltered_index
+	var approach: PlatformerLedge = _find_ledge(ledges, index)
+	var lower: PlatformerLedge = _find_ledge(ledges, index + 1)
+	var upper: PlatformerLedge = _find_ledge(ledges, index + 2)
+	var start: PlatformerLedge = (
+		_find_ledge(ledges, index - 2) if crossing == RockCrossing.RUSH else approach
+	)
+	var hero: PlatformerHero = run.get_node("Hero")
+	var camera: Camera2D = run.get_node("Camera")
+	camera.position.y = start.position.y - PlatformerRun.CAMERA_LEAD
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+	hero.position = start.position + Vector2.UP * 2.0
+	hero.ledge_landed.connect(_on_ledge_landed)
+	_rock_hits = 0
+	await _frames(5)
+	var rock: PlatformerRock = run.get_node_or_null("Rocks/PlatformerRock")
+	_expect(_standing_on(hero, start) and rock != null and rock.monitoring,
+		"The boulder should start falling from above before the crossing.")
+	if rock == null:
+		run.free()
+		return schedule
+	var shape: CollisionShape2D = rock.get_node("CollisionShape2D")
+	var bounds: Rect2 = shape.shape.get_rect()
+	var initial_drop: float = lower.position.y - (rock.position.y + bounds.end.y)
+	_expect(initial_drop >= 330.0, "The boulder should start several ledges above the crossing.")
+	rock.hero_struck.connect(_on_rock_struck)
+	if crossing == RockCrossing.RUSH:
+		var source: PlatformerLedge = start
+		for target_index: int in range(start.height_index + 1, upper.height_index + 1):
+			var target: PlatformerLedge = _find_ledge(ledges, target_index)
+			await _jump_to(hero, source, target)
+			if _rock_hits > 0 or _last_landing != target_index:
+				break
+			source = target
+		_expect(_rock_hits > 0, "Continuing uphill immediately should run into the boulder.")
+		run.free()
+		return schedule
+	var landing: PlatformerLedge = upper if crossing == RockCrossing.UPPER_LEDGE else lower
+	var waiting: bool = crossing == RockCrossing.WAIT
+	var below: bool = crossing == RockCrossing.BELOW_CROSSING
+	var doll: PaperDoll = hero.get_node("PaperDoll")
+	var away: float = 0.0
+	if waiting:
+		while int(run.get("_next_retirement")) < index:
+			var oldest: PlatformerLedge = run.call("_remove_oldest")
+			oldest.queue_free()
+			run.call("_skip_consumed_ledges")
+		run.set("_crumble_progress", 1.0)
+	elif not below:
+		var side: float = 1.0 if landing == upper else -1.0
+		hero.position = landing.position + Vector2(side * (landing.surface_width * 0.5 - 9.0), -2)
+		hero.velocity = Vector2.ZERO
+		away = signf(hero.position.x - rock.position.x)
+		doll.set_facing_right(away > 0.0)
+	var viewport_bottom: float = rock.get_viewport_rect().end.y
+	var saw_release: bool = false
+	var cleared_edge: bool = false
+	var flashed_on_hit: bool = false
+	var entered_below: bool = false
+	var last_screen_top: float = 0.0
+	var fall_frames: int = 0
+	var clock: Timer = run.get_node("Clock")
+	var time_before: float = clock.time_left
+	for frame: int in range(220):
+		if is_instance_valid(rock) and rock.monitoring:
+			fall_frames += 1
+			var on_screen: Transform2D = rock.get_global_transform_with_canvas()
+			last_screen_top = (on_screen * Vector2(0, bounds.position.y)).y
+			if not saw_release:
+				saw_release = true
+				var screen_bottom: Vector2 = on_screen * Vector2(0, bounds.end.y)
+				_expect(screen_bottom.y <= 3.0, "The boulder should enter from above the screen.")
+			if saw_release and not bool(run.get("_rock_passing")):
+				if waiting:
+					break
+				if below and not entered_below:
+					entered_below = true
+					hero.set_physics_process(false)
+					hero.position = Vector2(rock.position.x, lower.position.y + 75.0)
+		elif saw_release and below:
+			break
+		if _rock_hits > 0 and not below:
+			flashed_on_hit = flashed_on_hit or doll.modulate != Color.WHITE
+			Input.action_release(&"move_left")
+			Input.action_release(&"move_right")
+			var inward: float = landing.position.x - hero.position.x
+			Input.action_press(&"move_right" if inward > 0.0 else &"move_left")
+			if -away * inward >= landing.surface_width * 0.5 + 24.0 and not hero.is_on_floor():
+				cleared_edge = true
+				break
+		await physics_frame
+	Input.action_release(&"move_left")
+	Input.action_release(&"move_right")
+	_expect(saw_release, "The boulder should be active during its fall.")
+	if waiting:
+		_expect(fall_frames >= 95, "The boulder should travel through several ledges.")
+		_expect(clock.time_left < time_before - 0.7, "Waiting should not pause the run clock.")
+		_expect(_rock_hits == 0 and _standing_on(hero, approach),
+			"A sheltered approach should stay solid during the entire fall.")
+		await _frames(8)
+		_expect(_standing_on(hero, approach), "Crumble should leave a jump window after the fall.")
+		await _jump_to(hero, approach, lower)
+		_expect(_last_landing == lower.height_index, "The crossing should be clear after waiting.")
+	elif below:
+		_expect(entered_below and _rock_hits == 1,
+			"A hero in the fall path below the crossing should still take a hit.")
+		_expect(not is_instance_valid(rock) and last_screen_top >= viewport_bottom - 10.0,
+			"The boulder should not despawn until it has fallen off the bottom of the screen.")
+	else:
+		_expect(_rock_hits == 1 and cleared_edge,
+			"The boulder should throw the hero away from it and past ledge %d."
+			% landing.height_index)
+		_expect(flashed_on_hit, "A boulder hit should flash the hero red.")
+	_expect(not crossings.has(index), "The same crossing should not arm a second boulder.")
+	run.free()
+	return schedule
+
+
+func _on_rock_struck(_boulder_x: float) -> void:
+	_rock_hits += 1
+
+
+func _test_rock_shove_at_walls() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	root.add_child(run)
+	var hero: PlatformerHero = run.get_node("Hero")
+	for away: float in [-1.0, 1.0]:
+		var start_x: float = 26.0 if away < 0.0 else 614.0
+		hero.position = Vector2(start_x, PlatformerRun.START.y - 100.0)
+		hero.velocity = Vector2.ZERO
+		await physics_frame
+		hero.shove_off_ledge(start_x - away * 16.0, Vector2(start_x - 8.0, start_x + 8.0))
+		await _frames(3)
+		var wall_x: float = hero.position.x
+		_expect(away * (wall_x - start_x) >= 4.0 and hero.is_on_wall(),
+			"An airborne hit should push away from the boulder even near a wall.")
+		await _frames(12)
+		_expect(is_equal_approx(hero.position.x, wall_x) and is_zero_approx(hero.velocity.x),
+			"The wall should stop the shove without reversing it.")
+	run.free()
 
 
 func _geometry(ledges: Node2D, count: int) -> Array[Vector4]:
@@ -461,6 +674,7 @@ func _test_sticky_crossing() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
 	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
+	run.falling_rocks_enabled = false
 	root.add_child(run)
 	run.set_physics_process(false)
 	run.call("_build_through", 340)
@@ -980,6 +1194,7 @@ func _test_climb_and_fall() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
 	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
+	run.falling_rocks_enabled = false # The route geometry bot does not dodge.
 	run.duration_seconds = 480 # The bot centers each landing before lining up the next jump.
 	root.add_child(run)
 	run.show_hero(HeroData.create("Climb smoke"))

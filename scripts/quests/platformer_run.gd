@@ -47,12 +47,19 @@ const _SPRING_EXIT_GAP: float = 44.0
 const _REVEAL_RISE_LIMIT: int = 46
 const _REVEAL_APPROACH_WIDTH: float = 124.0
 const _REVEAL_SIDE_GAP: float = 72.0
+const _ROCK_SCENE: PackedScene = preload("res://scenes/quests/platformer_rock.tscn")
+const _ROCK_MIN_WIDTH: float = 96.0
+const _ROCK_MAX_WIDTH: float = 216.0
+const _ROCK_SIDE_PADDING: float = 8.0
+const _ROCK_START_LEAD: int = 2
+const _ROCK_EXIT_GRACE: float = 0.55
 
 @export_range(1, 600) var duration_seconds: int = 180
 ## Zero rolls a fresh base layout each run; a nonzero seed repeats it.
 @export var course_seed: int = 0
 ## Zero shuffles the variants anew each run; a nonzero seed repeats their order.
 @export var variant_seed: int = 0
+@export var falling_rocks_enabled: bool = true
 @export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
 @export_range(1.0, 8.0, 0.05) var minimum_crumble_interval: float = 1.15
 @export_range(1, 100) var crumble_ramp_ledges: int = 24
@@ -68,6 +75,7 @@ var _course_direction: float = 1.0
 var _sticky_direction: float = 1.0
 var _course_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _variant_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _rock_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _variant_pool: Array[PlatformerLedge.Variant] = []
 var _variant_window_start: int = -1
 var _variants_in_window: int = 0
@@ -78,6 +86,11 @@ var _crumble_progress: float = 0.0
 var _ledges: Dictionary[int, PlatformerLedge] = {}
 var _landmarks: Dictionary[int, PlatformerLandmark] = {}
 var _counterweights: Dictionary[int, PlatformerCounterweight] = {}
+var _rock_crossings: Dictionary[int, Vector2] = {}
+var _next_rock_slot: int = WARMUP_END + _ROCK_START_LEAD + 1
+var _rock_approach: int = -1
+var _rock_passing: bool = false
+var _rock_grace_left: float = 0.0
 var _revealed_ledge: PlatformerLedge = null
 var _banner_tween: Tween = null
 var _ending: bool = false
@@ -85,6 +98,7 @@ var _displayed_seconds: int = -1
 
 @onready var _hero: PlatformerHero = $Hero
 @onready var _ledges_root: Node2D = $Ledges
+@onready var _rocks_root: Node2D = $Rocks
 @onready var _camera: Camera2D = $Camera
 @onready var _clock: Timer = $Clock
 @onready var _time_label: Label = %Time
@@ -104,6 +118,7 @@ func _ready() -> void:
 		_variant_rng.randomize()
 	else:
 		_variant_rng.seed = variant_seed
+	_rock_rng.seed = _course_rng.seed
 	_build_through(LOOKAHEAD)
 	_hero.position = START + Vector2.UP
 	_hero.ledge_landed.connect(_on_ledge_landed)
@@ -125,6 +140,7 @@ func _physics_process(delta: float) -> void:
 	if _hero.position.y > _highest_y + FALL_DISTANCE:
 		_end("FELL INTO THE VOID")
 		return
+	_rock_grace_left = maxf(0.0, _rock_grace_left - delta)
 	_advance_crumble(delta)
 
 
@@ -174,6 +190,7 @@ func _build_through(last_index: int) -> void:
 		_ledges_root.add_child(ledge)
 		if index > 0 and index % MILESTONE_INTERVAL == 0:
 			_attach_landmark(ledge, index)
+		_schedule_rock(index - 1)
 	_built_through = last_index
 
 
@@ -422,6 +439,38 @@ func _is_protected_ledge(index: int) -> bool:
 	)
 
 
+func _schedule_rock(index: int) -> void:
+	if not falling_rocks_enabled or index < _next_rock_slot:
+		return
+	for neighbor: int in range(index - 1, index + 2):
+		var ledge: PlatformerLedge = _ledges.get(neighbor)
+		if (ledge == null or ledge.variant != PlatformerLedge.Variant.STANDARD
+				or neighbor % MILESTONE_INTERVAL == 0 or ledge.hints_reveal):
+			return
+		if _counterweights.has(neighbor - 1) or _counterweights.has(neighbor - 2):
+			return
+		if neighbor >= maxi(index, TRAVERSE_START) and neighbor % RECOVERY_INTERVAL == 0:
+			return
+	var lower: PlatformerLedge = _ledges[index]
+	var upper: PlatformerLedge = _ledges[index + 1]
+	var left: float = minf(
+		lower.position.x - lower.surface_width * 0.5, upper.position.x - upper.surface_width * 0.5
+	)
+	var right: float = maxf(
+		lower.position.x + lower.surface_width * 0.5, upper.position.x + upper.surface_width * 0.5
+	)
+	var width: float = maxf(_ROCK_MIN_WIDTH, right - left + _ROCK_SIDE_PADDING * 2.0)
+	if width > _ROCK_MAX_WIDTH:
+		return
+	_rock_crossings[index - 1] = Vector2((left + right) * 0.5, width)
+	var minimum_gap: int = 12
+	if index >= COMBINATIONS_START:
+		minimum_gap = 8
+	elif index >= TRAVERSE_START:
+		minimum_gap = 10
+	_next_rock_slot = index + _rock_rng.randi_range(minimum_gap, minimum_gap + 4)
+
+
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	_show_reveal(ledge)
 	if ledge.height_index <= _highest:
@@ -433,6 +482,7 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	_score_label.text = "HIGHEST LEDGE   %d" % _highest
 	_build_through(_highest + LOOKAHEAD)
 	_ledges[_highest + 1].prepare_boarding()
+	_start_rock_crossing(ledge)
 	_reach_milestones(previous_highest)
 	# Below the death boundary, a ledge is already unreachable. Don't spend
 	# countdown ticks on off-screen ledges while the hero waits above them.
@@ -450,6 +500,37 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 func _on_ledge_departed(ledge: PlatformerLedge, jumped: bool) -> void:
 	var target: PlatformerLedge = _ledges.get(ledge.height_index + 1) if jumped else null
 	_show_reveal(target)
+
+
+func _start_rock_crossing(ledge: PlatformerLedge) -> void:
+	var approach_index: int = ledge.height_index
+	var last_approach: int = approach_index + _ROCK_START_LEAD
+	while approach_index <= last_approach and not _rock_crossings.has(approach_index):
+		approach_index += 1
+	if approach_index > last_approach:
+		return
+	var lane: Vector2 = _rock_crossings[approach_index]
+	var lower: PlatformerLedge = _ledges[approach_index + 1]
+	var half_width: float = lower.surface_width * 0.5
+	var landing_edges: Vector2 = Vector2(
+		lower.global_position.x - half_width, lower.global_position.x + half_width
+	)
+	var rock: PlatformerRock = _ROCK_SCENE.instantiate()
+	rock.position = _rocks_root.to_local(_ledges_root.to_global(Vector2(lane.x, lower.position.y)))
+	rock.span = lane.y
+	rock.hero_struck.connect(_hero.shove_off_ledge.bind(landing_edges))
+	rock.crossing_cleared.connect(_on_rock_crossing_cleared.bind(approach_index))
+	_rock_crossings.erase(approach_index)
+	_rock_approach = approach_index
+	_rock_grace_left = 0.0
+	_rock_passing = true
+	_rocks_root.add_child(rock)
+
+
+func _on_rock_crossing_cleared(approach_index: int) -> void:
+	if approach_index == _rock_approach:
+		_rock_passing = false
+		_rock_grace_left = _ROCK_EXIT_GRACE
 
 
 func _show_reveal(ledge: PlatformerLedge) -> void:
@@ -532,6 +613,8 @@ func _advance_crumble(delta: float) -> void:
 	_crumble_progress = minf(1.0, _crumble_progress + delta / interval)
 	_skip_consumed_ledges()
 	if _crumble_progress >= 1.0 and _next_retirement <= _highest:
+		if _next_retirement == _rock_approach and (_rock_passing or _rock_grace_left > 0.0):
+			return
 		if _ledges[_next_retirement].is_first_crossing():
 			return
 		if _counterweights.has(_next_retirement) and _counterweights[_next_retirement].holds_crumble():
@@ -551,6 +634,7 @@ func _remove_oldest() -> PlatformerLedge:
 		_ledges.erase(_next_retirement + 1)
 	_ledges.erase(_next_retirement)
 	_landmarks.erase(_next_retirement)
+	_rock_crossings.erase(_next_retirement)
 	_next_retirement += 1
 	return ledge
 
