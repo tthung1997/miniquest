@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original pixel-grid artwork drawn at the boulder's maximum in-game size. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="128" viewBox="0 0 216 128"
+     shape-rendering="crispEdges">
+  <g id="broken-outline">
+    <path fill="#181425" d="M0 64h7V49h11V36h14V24h15V14h19V4h21V0h43v5h15v9h26v7h16v13h10v13h-5v7h16v12h8v23h-9v12h-17v13h-23v10h-23v4H77v-6H57v-9H33v-10H16V91H5V78H0z"/>
+    <path fill="#2a364a" d="M2 66h7V51h11V38h14V26h15V16h19V6h21V2h39v5h15v9h26v7h16v13h10v9h-5v11h16v12h8v19h-9v12h-17v13h-23v10h-23v4H79v-6H59v-9H35v-10H18V89H7V76H2z"/>
+  </g>
+  <g id="stone-faces">
+    <path fill="#5d7285" d="M10 60h12V46h13V33h14V22h20V11h23V5h34v6h15v9h28v8h14v14h-12v7h-22v7h-17v13h-20v9H96v-7H75v3H53v-8H32v5H12z"/>
+    <path fill="#7f94a6" d="M26 50h14V36h14V25h19V15h21V8h29v6h13v9h25v7h-11v8h-18v9h-15v11h-15v-7H87v6H69v-7H54v7H37v5H26z"/>
+    <path fill="#6c8194" d="M41 57h18v-6h10v8h15v-8h14v8h14v-8h12v-8h18v-8h14v-6h14v7h-5v8h-17v8h-20v11h-16v9H97v-7H77v5H58v-7H41z"/>
+    <path fill="#415368" d="M13 73h22v-5h18v8h23v-3h19v10h18v14h-8v13h-9v12H81v-6H61v-9H37v-10H21V85H13z"/>
+    <path fill="#4b5e72" d="M21 75h14v-5h16v8h25v-3h17v10h15v10h-9v12H84v-6H65v-7H49v-7H31v-6H21z"/>
+    <path fill="#415368" d="M120 81h15V68h18v-9h19v-8h15v8h14v12h9v13h-10v11h-16v13h-22v10h-22v4h-36v-11h10V98h7z"/>
+    <path fill="#34445a" d="M176 68h12v-8h11v13h9v9h-10v12h-16v13h-22v10h-23v5h-31v-9h16v-8h16v-9h15v-9h14v-9h9z"/>
+    <path fill="#5d7285" d="M119 83h15V71h17v-8h16v-7h10v8h-8v9h-13v8h-13v8h-13v9h-12z M39 92h12v4h14v7h19v6h12v5H82v-6H64v-7H50v-5H39z"/>
+  </g>
+  <g id="faults">
+    <path fill="#2a364a" d="M69 27h10v-4h9v-7h9v-5h5v3h-5v5h-7v7h-9v5h-6v8h-7v8h-6v-4h4v-7h3z M89 36h10v4h11v7h5v5h-3v-3h-5v-6H96v-4h-7z M42 43h8v4h8v7h-3v-5h-8v-3h-5z M155 23h10v4h8v7h6v4h-4v-2h-5v-7h-8v-4h-7z"/>
+    <path fill="#181425" d="M97 71h5v7h8v6h8v13h-4v11h-6v10h-4v8h-3v-9h4v-11h5v-11h4v-9h-7v-5h-8v-7h-2z M155 62h9v-4h9v-5h11v2h-9v5h-9v5h-9v6h-8v-3h6z M150 104h8v-6h8v-6h8v-7h10v-6h8v2h-6v7h-10v7h-8v6h-8v6h-10z M35 84h11v4h9v5h9v5h-2v-3h-9v-5h-9v-4h-9z"/>
+    <path fill="#a6bac9" d="M54 26h11v-4h10v-4h9v2h-7v5H67v4H56v5h-6v-2h4z M93 11h7V9h17v2h-15v2h-9z M112 56h5v-5h8v-3h7v2h-5v4h-8v5h-7z M38 45h4v2h-4z M51 37h4v1h-4z"/>
+    <path fill="#7f94a6" d="M75 41h3v-4h5v-3h8v2h-6v3h-5v4h-5z M126 79h5v-5h6v-3h6v2h-4v4h-6v4h-7z M44 88h4v2h-4z M57 96h4v1h-4z M81 107h5v2h-5z"/>
+  </g>
+  <g id="stone-grain">
+    <path fill="#6c8194" d="M46 51h5v1h-5z M53 41h5v1h-5z M58 34h4v1h-4z M76 48h4v1h-4z M89 46h4v1h-4z M96 30h5v1h-5z M104 25h4v2h-4z M113 18h5v1h-5z M123 22h3v1h-3z M135 32h5v2h-5z M119 37h6v1h-6z M131 60h5v1h-5z M152 45h5v1h-5z M156 37h4v2h-4z M166 42h5v1h-5z M89 62h4v1h-4z M70 64h5v1h-5z M32 66h4v1h-4z"/>
+    <path fill="#5d7285" d="M16 77h4v1h-4z M25 82h4v2h-4z M32 77h5v1h-5z M40 81h3v1h-3z M49 84h5v1h-5z M62 83h4v1h-4z M69 88h4v2h-4z M81 86h5v1h-5z M91 93h6v1h-6z M80 98h5v1h-5z M70 105h5v1h-5z M62 110h4v1h-4z M78 115h4v1h-4z M124 105h5v1h-5z M141 101h5v1h-5z M147 92h4v2h-4z M153 83h5v1h-5z M164 87h3v1h-3z M193 74h5v1h-5z M197 85h4v1h-4z M178 97h4v1h-4z M160 109h4v1h-4z"/>
+    <path fill="#334257" d="M15 81h3v1h-3z M25 92h4v1h-4z M33 97h4v1h-4z M56 105h5v1h-5z M86 117h6v1h-6z M61 90h4v1h-4z M77 92h5v1h-5z M93 86h5v1h-5z M71 78h5v1h-5z M124 97h4v1h-4z M136 93h4v1h-4z M155 77h5v1h-5z M182 70h5v1h-5z M189 63h4v1h-4z M184 92h4v1h-4z M170 104h4v1h-4z M141 115h5v1h-5z"/>
+  </g>
+  <g id="moss">
+    <path fill="#2b3f29" d="M20 46h7v-8h10v-8h10v-7h10v-7h7v6h-7v5h-8v8H39v8h-9v10h-7v6h-6V52h3z M75 11h11V6h12V3h30v5h-10v3h-12v-1H91v6H79v4h-8v-4h4z M164 18h9v6h11v8h8v7h-8v-5h-8v-6h-10v-5h-6z M15 83h7v6h9v6h-6v-3h-6v-5h-4z M166 111h11v-6h12v-6h9v4h-7v6h-10v6h-15z"/>
+    <path fill="#455d33" d="M23 45h6v-8h9v-7h10v-7h9v-5h5v3h-6v5h-8v8h-9v8h-8v8h-8z M76 11h11V6h12V4h27v4h-12v2H94v3H82v4h-6z M165 19h8v6h10v7h7v5h-5v-3h-8v-7h-10v-4h-4z M170 111h8v-5h11v-5h7v2h-6v6h-10v4h-10z"/>
+    <path fill="#6b8542" d="M26 44h5v-7h8v-7h10v-7h9v-3h3v2h-6v4h-7v7h-8v7h-8v7h-6z M79 11h9V7h12V5h24v2h-11v2H95v3H84v3h-5z M169 21h4v5h9v7h5v3h-3v-3h-7v-6h-7z M178 109h7v-4h6v2h-4v3h-9z"/>
+    <path fill="#93ab58" d="M31 38h5v-5h5v-4h8v-5h5v2h-5v5h-7v4h-5v6h-6z M89 8h11V6h18v1h-9v2H98v2h-9z M175 26h4v2h-4z M178 31h5v1h-5z"/>
+    <path fill="#b8cc7a" d="M41 30h3v1h-3z M49 25h3v1h-3z M93 8h4v1h-4z M102 6h6v1h-6z"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/quests/platformer_rock.gd" id="1_rock"]
+
+[sub_resource type="ConvexPolygonShape2D" id="ConvexPolygonShape2D_rock"]
+resource_local_to_scene = true
+points = PackedVector2Array(-46, 0, -39, -13, -26, -21, -10, -26, 7, -29, 18, -25, 30, -19, 42, -8, 46, 8, 39, 18, 30, 23, 16, 28, -12, 28, -26, 24, -39, 16, -46, 7)
+
+[node name="PlatformerRock" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+script = ExtResource("1_rock")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("ConvexPolygonShape2D_rock")
