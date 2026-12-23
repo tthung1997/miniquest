@@ -709,6 +709,13 @@ after dismounting and crumble together after a first-crossing grace period.
 Each shuffled pair counts as one variant and reserves space for both decks
 and its exit without replacing a milestone, recovery ledge, or pinpoint jump.
 
+After the warm-up, a wall-mounted crossbow appears near the top
+of the view and flashes before each round of three arrows. Each round aims at
+the hero's current position when it begins, then flies straight without tracking.
+The crossbow stays fixed to the wall and stops firing when the climb scrolls it below the camera.
+Arrows already in flight keep going. A hit knocks the hero sideways in the
+direction of travel.
+
 The shaft backdrop, mossy ledges, and signature milestone structures standing on
 widened platforms every 50 ledges (50 through 500, cycling beyond) are original
 Briarwood SVGs.
