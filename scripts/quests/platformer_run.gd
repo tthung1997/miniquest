@@ -53,6 +53,10 @@ const _ROCK_MAX_WIDTH: float = 216.0
 const _ROCK_SIDE_PADDING: float = 8.0
 const _ROCK_START_LEAD: int = 2
 const _ROCK_EXIT_GRACE: float = 0.55
+const _VOLLEY_SCENE: PackedScene = preload("res://scenes/quests/platformer_arrow_volley.tscn")
+const _VOLLEY_SPACING: int = 14
+const _VOLLEY_ROCK_BUFFER: int = 3
+const _VOLLEY_TOP_INSET: float = 48.0
 
 @export_range(1, 600) var duration_seconds: int = 180
 ## Zero rolls a fresh base layout each run; a nonzero seed repeats it.
@@ -60,6 +64,7 @@ const _ROCK_EXIT_GRACE: float = 0.55
 ## Zero shuffles the variants anew each run; a nonzero seed repeats their order.
 @export var variant_seed: int = 0
 @export var falling_rocks_enabled: bool = true
+@export var arrow_volleys_enabled: bool = true
 @export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
 @export_range(1.0, 8.0, 0.05) var minimum_crumble_interval: float = 1.15
 @export_range(1, 100) var crumble_ramp_ledges: int = 24
@@ -91,6 +96,8 @@ var _next_rock_slot: int = WARMUP_END + _ROCK_START_LEAD + 1
 var _rock_approach: int = -1
 var _rock_passing: bool = false
 var _rock_grace_left: float = 0.0
+var _next_volley_slot: int = WARMUP_END + 1
+var _volley: PlatformerArrowVolley = null
 var _revealed_ledge: PlatformerLedge = null
 var _banner_tween: Tween = null
 var _ending: bool = false
@@ -99,6 +106,9 @@ var _displayed_seconds: int = -1
 @onready var _hero: PlatformerHero = $Hero
 @onready var _ledges_root: Node2D = $Ledges
 @onready var _rocks_root: Node2D = $Rocks
+@onready var _volleys_root: Node2D = $Volleys
+@onready var _left_wall: Node2D = $Walls/Left
+@onready var _right_wall: Node2D = $Walls/Right
 @onready var _camera: Camera2D = $Camera
 @onready var _clock: Timer = $Clock
 @onready var _time_label: Label = %Time
@@ -483,6 +493,7 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	_build_through(_highest + LOOKAHEAD)
 	_ledges[_highest + 1].prepare_boarding()
 	_start_rock_crossing(ledge)
+	_start_arrow_volley(ledge)
 	_reach_milestones(previous_highest)
 	# Below the death boundary, a ledge is already unreachable. Don't spend
 	# countdown ticks on off-screen ledges while the hero waits above them.
@@ -503,6 +514,8 @@ func _on_ledge_departed(ledge: PlatformerLedge, jumped: bool) -> void:
 
 
 func _start_rock_crossing(ledge: PlatformerLedge) -> void:
+	if is_instance_valid(_volley):
+		return
 	var approach_index: int = ledge.height_index
 	var last_approach: int = approach_index + _ROCK_START_LEAD
 	while approach_index <= last_approach and not _rock_crossings.has(approach_index):
@@ -531,6 +544,38 @@ func _on_rock_crossing_cleared(approach_index: int) -> void:
 	if approach_index == _rock_approach:
 		_rock_passing = false
 		_rock_grace_left = _ROCK_EXIT_GRACE
+
+
+func _start_arrow_volley(approach: PlatformerLedge) -> void:
+	var index: int = approach.height_index
+	if not arrow_volleys_enabled or index < _next_volley_slot or is_instance_valid(_volley):
+		return
+	if _rock_passing or index <= _rock_approach + _VOLLEY_ROCK_BUFFER:
+		return
+	for neighbor: int in range(index, index + _VOLLEY_ROCK_BUFFER + 1):
+		if _rock_crossings.has(neighbor):
+			return
+	var target: PlatformerLedge = _ledges[index + 1]
+	for ledge: PlatformerLedge in [approach, target]:
+		var neighbor: int = ledge.height_index
+		if ledge.variant != PlatformerLedge.Variant.STANDARD or ledge.hints_reveal:
+			return
+		if (_is_protected_ledge(neighbor) or _counterweights.has(neighbor - 1)
+				or _counterweights.has(neighbor - 2)):
+			return
+
+	var left: float = _volleys_root.to_local(_left_wall.global_position).x
+	var right: float = _volleys_root.to_local(_right_wall.global_position).x
+	var target_x: float = _volleys_root.to_local(target.global_position).x
+	var screen_to_wall: Transform2D = _volleys_root.get_global_transform_with_canvas().affine_inverse()
+	var top: Vector2 = get_viewport_rect().position + Vector2(0, _VOLLEY_TOP_INSET)
+	var slit_y: float = (screen_to_wall * top).y
+	_volley = _VOLLEY_SCENE.instantiate()
+	_volley.position = Vector2(left if target_x <= (left + right) * 0.5 else right, slit_y)
+	_volley.aim_target = _hero
+	_volley.hero_struck.connect(_hero.shove_from_volley)
+	_next_volley_slot = index + _VOLLEY_SPACING
+	_volleys_root.add_child(_volley)
 
 
 func _show_reveal(ledge: PlatformerLedge) -> void:

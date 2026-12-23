@@ -37,6 +37,8 @@ const DUST_ALPHA_STEPS: float = 3.0
 const DUST_PEAK_ALPHA: float = 0.85
 const _SHOVE_EDGE_CLEARANCE: float = 28.0
 const _SHOVE_MIN_DISTANCE: float = 32.0
+const _ARROW_SHOVE_SPEED: float = 350.0
+const _ARROW_SHOVE_SECONDS: float = 0.16
 
 @export var move_speed: float = 198.0
 @export var acceleration: float = 3000.0
@@ -58,6 +60,7 @@ var _shove_velocity: float = 0.0
 var _shove_left: float = 0.0
 
 @onready var _doll: PaperDoll = $PaperDoll
+@onready var _collision: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
@@ -164,6 +167,10 @@ func show_hero(data: HeroData) -> void:
 	_doll.wield(data.weapon)
 
 
+func center() -> Vector2:
+	return _collision.global_position
+
+
 func shove_off_ledge(boulder_x: float, landing_edges: Vector2) -> void:
 	if is_on_floor() and is_instance_valid(_ground_ledge):
 		var half_width: float = _ground_ledge.surface_width * 0.5
@@ -176,8 +183,16 @@ func shove_off_ledge(boulder_x: float, landing_edges: Vector2) -> void:
 	var edge: float = landing_edges.x if away < 0.0 else landing_edges.y
 	var clear_x: float = edge + away * _SHOVE_EDGE_CLEARANCE
 	var distance: float = maxf(_SHOVE_MIN_DISTANCE, away * (clear_x - global_position.x))
-	_shove_velocity = away * distance / rock_shove_seconds
-	_shove_left = rock_shove_seconds
+	_shove(away * distance / rock_shove_seconds, rock_shove_seconds)
+
+
+func shove_from_volley(horizontal_direction: float) -> void:
+	_shove(horizontal_direction * _ARROW_SHOVE_SPEED, _ARROW_SHOVE_SECONDS)
+
+
+func _shove(speed: float, duration: float) -> void:
+	_shove_velocity = speed
+	_shove_left = duration
 	_doll.hurt()
 
 

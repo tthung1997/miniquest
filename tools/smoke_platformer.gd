@@ -6,6 +6,7 @@ enum RockCrossing { WAIT, RUSH, LOWER_LEDGE, UPPER_LEDGE, BELOW_CROSSING }
 const RUN_SCENE: PackedScene = preload("res://scenes/quests/platformer_run.tscn")
 const HERO_SCENE: PackedScene = preload("res://scenes/quests/platformer_hero.tscn")
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
+const VOLLEY_SCENE: PackedScene = preload("res://scenes/quests/platformer_arrow_volley.tscn")
 const KIND = PlatformerLedge.Variant
 const COURSE_SEED: int = 4826
 const VARIANT_SEED: int = 4826
@@ -14,6 +15,8 @@ const OPENING_SAMPLE: int = 20
 var _failures: int = 0
 var _last_landing: int = -1
 var _rock_hits: int = 0
+var _arrow_hits: Array[float] = []
+var _shot_headings: Array[Vector2] = []
 
 
 func _initialize() -> void:
@@ -28,6 +31,8 @@ func _initialize() -> void:
 	await _test_rock_crossing(RockCrossing.RUSH)
 	await _test_rock_crossing(RockCrossing.BELOW_CROSSING)
 	await _test_rock_shove_at_walls()
+	await _test_arrow_crossing()
+	await _test_arrow_hit()
 	await _test_variant_surfaces()
 	await _test_runup_exit(COURSE_SEED, VARIANT_SEED)
 	await _test_runup_exit(42, 81273)
@@ -235,6 +240,8 @@ func _test_rock_crossing(crossing: RockCrossing) -> Dictionary[int, Vector2]:
 	var rock: PlatformerRock = run.get_node_or_null("Rocks/PlatformerRock")
 	_expect(_standing_on(hero, start) and rock != null and rock.monitoring,
 		"The boulder should start falling from above before the crossing.")
+	var volleys: Node2D = run.get_node("Volleys")
+	_expect(volleys.get_child_count() == 0, "A volley should not overlap a boulder crossing.")
 	if rock == null:
 		run.free()
 		return schedule
@@ -530,6 +537,112 @@ func _expect_variant_geometry(ledges: Node2D) -> void:
 			<= (following.surface_width + ledge.surface_width) * 0.5 + 42.01,
 			"The lower ledge must reach the entry; the exit must reach the upper ledge.",
 		)
+
+
+func _test_arrow_crossing() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
+	run.variant_seed = VARIANT_SEED
+	run.falling_rocks_enabled = false
+	root.add_child(run)
+	run.call("_build_through", 60)
+	var hero: PlatformerHero = run.get_node("Hero")
+	var ledges: Node2D = run.get_node("Ledges")
+	var volleys: Node2D = run.get_node("Volleys")
+	var camera: Camera2D = run.get_node("Camera")
+	var approach: PlatformerLedge = _find_ledge(ledges, 41)
+	camera.position.y = approach.position.y - PlatformerRun.CAMERA_LEAD
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+	hero.position = approach.position + Vector2.UP * 2.0
+	await _frames(5)
+	var volley: PlatformerArrowVolley = volleys.get_child(0) if volleys.get_child_count() else null
+	_expect(_standing_on(hero, approach) and volley != null,
+		"Landing at an eligible approach should start a crossbow warning.")
+	if volley == null:
+		run.free()
+		return
+	var viewport_height: float = volley.get_viewport_rect().size.y
+	var screen_y: float = volley.get_global_transform_with_canvas().origin.y
+	_expect(screen_y > 0.0 and screen_y < viewport_height * 0.25,
+		"The crossbow should appear near the top of the current view.")
+	_shot_headings.clear()
+	volley.child_entered_tree.connect(_on_volley_child_entered)
+	hero.set_physics_process(false)
+	await _frames(21)
+	_expect(_shot_headings.is_empty(), "The crossbow should warn before any arrow launches.")
+	hero.position += Vector2(30, -32)
+	var first_aim: Vector2 = volley.global_position.direction_to(hero.center())
+	await _frames(13)
+	_expect(_shot_headings.size() == 1 and _shot_headings[0].is_equal_approx(first_aim)
+		and first_aim.y > 0.0,
+		"The first round should aim downward at the hero's position at release.")
+	if volley.get_child_count() == 0:
+		run.free()
+		return
+	var first: PlatformerVolleyArrow = volley.get_child(0)
+	var previous: Vector2 = first.global_position
+	var inward: float = 1.0 if volley.position.x < 320.0 else -1.0
+	hero.position = volley.position + Vector2(130 * inward, -102)
+	var second_aim: Vector2 = volley.global_position.direction_to(hero.center())
+	await _frames(18)
+	_expect(_shot_headings.size() == 3 and _shot_headings[2].is_equal_approx(first_aim)
+		and is_instance_valid(first)
+		and previous.direction_to(first.global_position).is_equal_approx(first_aim),
+		"All shots in a round should share one straight trajectory, even if the hero moves.")
+
+	for frame: int in range(75):
+		if _shot_headings.size() >= 4:
+			break
+		await physics_frame
+	_expect(_shot_headings.size() == 4 and _shot_headings[3].is_equal_approx(second_aim)
+		and second_aim.y < 0.0,
+		"The same crossbow should fire another round aimed at the hero's new position.")
+	if _shot_headings.size() < 4:
+		run.free()
+		return
+	var flying: PlatformerVolleyArrow = volley.get_child(-1)
+	await _frames(5)
+	camera.position.y = volley.position.y - viewport_height * 0.5 - 34.0
+	camera.reset_smoothing()
+	camera.force_update_scroll()
+	previous = flying.global_position
+	await _frames(3)
+	_expect(is_instance_valid(flying) and flying.global_position.distance_to(previous) > 0.0,
+		"A shot still in view should keep flying after the crossbow scrolls below the camera.")
+	await _frames(140)
+	_expect(_shot_headings.size() == 4 and not is_instance_valid(volley),
+		"Once the crossbow scrolls below the camera, it should stop firing and clean up.")
+	run.free()
+
+
+func _test_arrow_hit() -> void:
+	var hero: PlatformerHero = HERO_SCENE.instantiate()
+	hero.position = Vector2(140, 180)
+	root.add_child(hero)
+	hero.set_physics_process(false)
+	var volley: PlatformerArrowVolley = VOLLEY_SCENE.instantiate()
+	volley.position = Vector2(260, 100)
+	volley.aim_target = hero
+	_arrow_hits.clear()
+	volley.hero_struck.connect(_on_arrow_struck)
+	volley.hero_struck.connect(hero.shove_from_volley)
+	root.add_child(volley)
+	await _frames(138)
+	_expect(_arrow_hits.size() == 2 and _arrow_hits[0] < 0.0 and _arrow_hits[1] < 0.0
+		and float(hero.get("_shove_velocity")) < 0.0,
+		"Two leftward rounds should each hit once and shove the hero left.")
+	volley.free()
+	hero.free()
+
+
+func _on_volley_child_entered(child: Node) -> void:
+	if child is PlatformerVolleyArrow:
+		_shot_headings.append(child.transform.x)
+
+
+func _on_arrow_struck(direction: float) -> void:
+	_arrow_hits.append(direction)
 
 
 func _test_variant_surfaces() -> void:
@@ -1195,6 +1308,7 @@ func _test_climb_and_fall() -> void:
 	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	run.falling_rocks_enabled = false # The route geometry bot does not dodge.
+	run.arrow_volleys_enabled = false
 	run.duration_seconds = 480 # The bot centers each landing before lining up the next jump.
 	root.add_child(run)
 	run.show_hero(HeroData.create("Climb smoke"))
