@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Original Briarwood pixel-grid art. The mouth faces right, centered on row 22. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="42" height="44" viewBox="0 0 42 44"
+     shape-rendering="crispEdges">
+  <g id="wall-plate">
+    <path fill="#181425" d="M0 4h3V1h10v3h3v5h4v25h-4v6h-3v3H3v-3H0z"/>
+    <path fill="#354256" d="M0 6h5V3h6v3h3v32h-3v3H5v-3H0z"/>
+    <path fill="#65768b" d="M1 7h5V4h4v3h2v4H3v23H1z"/>
+    <path fill="#222635" d="M4 31h8v6h-2v3H5v-4H4z"/>
+    <path fill="#181425" d="M5 7h5v5H5z M5 33h5v5H5z"/>
+    <path fill="#b58447" d="M6 8h3v3H6z M6 34h3v3H6z"/>
+    <path fill="#f1cd7c" d="M6 8h2v1H6z M6 34h2v1H6z"/>
+  </g>
+  <g id="bracket-and-conduit">
+    <path fill="#181425" d="M7 27h23v5h-5v5h-5v3h-6v-4H7z M9 14V7h5V4h11v3h5v9h-5v-6h-9v4z"/>
+    <path fill="#4f5c6b" d="M9 29h17v2h-5v5h-6v2h-1v-5H9z"/>
+    <path fill="#778795" d="M10 29h13v2h-5v2h-4v-2h-4z"/>
+    <path fill="#9b5736" d="M11 13V8h5V6h8v2h4v7h-2v-5h-3V8h-7v2h-3v3z"/>
+    <path fill="#e1a65c" d="M12 8h4V6h8v1h-8v2h-4z"/>
+  </g>
+  <g id="cast-brass-nozzle">
+    <path fill="#181425" d="M7 17h4v-3h5v-3h10v2h4v2h6v-2h4v3h2v12h-2v3h-4v-2H25v3H14v-3h-4v-3H7z"/>
+    <path fill="#693d32" d="M9 18h4v-3h5v-2h7v2h5v2h7v-2h2v3h2v8h-2v3h-2v-2H24v3h-8v-3h-4v-3H9z"/>
+    <path fill="#ad6d41" d="M10 18h4v-3h5v-2h5v3h6v2h8v7H24v3h-8v-3h-4v-2h-2z"/>
+    <path fill="#d79b55" d="M13 17h3v-2h10v2h5v2h6v2h-9v-2H16v2h-3z"/>
+    <path fill="#edc57c" d="M17 15h8v1h-8z M29 18h6v1h-6z"/>
+    <path fill="#804731" d="M15 24h5v2h4v-3h11v3H24v2h-8v-2h-1z"/>
+    <path fill="#4e302c" d="M25 17h2v8h-2z M33 18h2v8h-2z"/>
+    <path fill="#e4ab64" d="M27 17h1v7h-1z M35 18h1v7h-1z"/>
+    <path fill="#b8804e" d="M37 15h2v3h2v8h-2v3h-2z"/>
+    <path fill="#f4ce84" d="M37 16h2v2h-2z M39 18h1v2h-1z"/>
+    <path fill="#2c1b24" d="M37 19h5v6h-5z"/>
+    <path fill="#7e3e2b" d="M38 20h4v4h-4z"/>
+    <path fill="#402d2d" d="M17 19h5v5h-5z"/>
+    <path fill="#dca665" d="M18 20h3v3h-3z"/>
+    <path fill="#f4ce84" d="M18 20h2v1h-2z"/>
+  </g>
+</svg>

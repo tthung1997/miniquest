@@ -716,6 +716,14 @@ The crossbow stays fixed to the wall and stops firing when the climb scrolls it 
 Arrows already in flight keep going. A hit knocks the hero sideways in the
 direction of travel.
 
+Occasional brass side-wall vents warn with a 0.35-second amber cue as the hero
+jumps toward the takeoff ledge. The jet waits for the hero to land, then fires
+across the full row for 1.2 seconds. It keeps knocking the hero away while they
+remain in the fire. Each burst is followed by a one-second break and another
+warning, repeating until the vent scrolls below the camera. The lower takeoff
+ledge only holds through the first clear window or until the hero climbs higher.
+Vents do not overlap boulder or crossbow encounters.
+
 The shaft backdrop, mossy ledges, and signature milestone structures standing on
 widened platforms every 50 ledges (50 through 500, cycling beyond) are original
 Briarwood SVGs.

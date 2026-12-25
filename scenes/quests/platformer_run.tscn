@@ -60,6 +60,8 @@ shape = SubResource("WorldBoundaryShape2D_right")
 
 [node name="Volleys" type="Node2D" parent="."]
 
+[node name="FlameVents" type="Node2D" parent="."]
+
 [node name="Hero" parent="." instance=ExtResource("3_hero")]
 
 [node name="Camera" type="Camera2D" parent="."]

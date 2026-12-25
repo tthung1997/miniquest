@@ -130,6 +130,11 @@ func attach_landmark(node: PlatformerLandmark) -> void:
 	add_child(node)
 
 
+func horizontal_edges() -> Vector2:
+	var half_width: float = surface_width * 0.5
+	return Vector2(global_position.x - half_width, global_position.x + half_width)
+
+
 func landed_on() -> void:
 	if _retiring:
 		return
