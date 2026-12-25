@@ -171,12 +171,10 @@ func center() -> Vector2:
 	return _collision.global_position
 
 
-func shove_off_ledge(boulder_x: float, landing_edges: Vector2) -> void:
+func shove_off_ledge(source_x: float, landing_edges: Vector2) -> void:
 	if is_on_floor() and is_instance_valid(_ground_ledge):
-		var half_width: float = _ground_ledge.surface_width * 0.5
-		var center_x: float = _ground_ledge.global_position.x
-		landing_edges = Vector2(center_x - half_width, center_x + half_width)
-	var away: float = signf(global_position.x - boulder_x)
+		landing_edges = _ground_ledge.horizontal_edges()
+	var away: float = signf(global_position.x - source_x)
 	if is_zero_approx(away):
 		var midpoint: float = (landing_edges.x + landing_edges.y) * 0.5
 		away = -1.0 if global_position.x <= midpoint else 1.0

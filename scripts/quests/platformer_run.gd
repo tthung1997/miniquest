@@ -55,8 +55,11 @@ const _ROCK_START_LEAD: int = 2
 const _ROCK_EXIT_GRACE: float = 0.55
 const _VOLLEY_SCENE: PackedScene = preload("res://scenes/quests/platformer_arrow_volley.tscn")
 const _VOLLEY_SPACING: int = 14
-const _VOLLEY_ROCK_BUFFER: int = 3
 const _VOLLEY_TOP_INSET: float = 48.0
+const _FLAME_VENT_SCENE: PackedScene = preload("res://scenes/quests/platformer_flame_vent.tscn")
+const _FLAME_SPACING: int = 16
+const _FLAME_HEIGHT_ABOVE_TARGET: float = 18.0
+const _WALL_HAZARD_ROCK_BUFFER: int = 3
 
 @export_range(1, 600) var duration_seconds: int = 180
 ## Zero rolls a fresh base layout each run; a nonzero seed repeats it.
@@ -65,6 +68,7 @@ const _VOLLEY_TOP_INSET: float = 48.0
 @export var variant_seed: int = 0
 @export var falling_rocks_enabled: bool = true
 @export var arrow_volleys_enabled: bool = true
+@export var flame_vents_enabled: bool = true
 @export_range(1.0, 8.0, 0.05) var starting_crumble_interval: float = 3.5
 @export_range(1.0, 8.0, 0.05) var minimum_crumble_interval: float = 1.15
 @export_range(1, 100) var crumble_ramp_ledges: int = 24
@@ -98,6 +102,9 @@ var _rock_passing: bool = false
 var _rock_grace_left: float = 0.0
 var _next_volley_slot: int = WARMUP_END + 1
 var _volley: PlatformerArrowVolley = null
+var _next_flame_slot: int = WARMUP_END + 1
+var _flame_approach: int = -1
+var _flame_vent: PlatformerFlameVent = null
 var _revealed_ledge: PlatformerLedge = null
 var _banner_tween: Tween = null
 var _ending: bool = false
@@ -107,6 +114,7 @@ var _displayed_seconds: int = -1
 @onready var _ledges_root: Node2D = $Ledges
 @onready var _rocks_root: Node2D = $Rocks
 @onready var _volleys_root: Node2D = $Volleys
+@onready var _flame_vents_root: Node2D = $FlameVents
 @onready var _left_wall: Node2D = $Walls/Left
 @onready var _right_wall: Node2D = $Walls/Right
 @onready var _camera: Camera2D = $Camera
@@ -483,6 +491,13 @@ func _schedule_rock(index: int) -> void:
 
 func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	_show_reveal(ledge)
+	if is_instance_valid(_flame_vent) and _flame_vent.ignition_held:
+		if ledge.height_index >= _flame_approach:
+			_flame_vent.ignition_held = false
+			_next_flame_slot = _flame_approach + _FLAME_SPACING
+		else:
+			_flame_vent.queue_free()
+			_flame_vent = null
 	if ledge.height_index <= _highest:
 		return
 	var previous_highest: int = _highest
@@ -493,6 +508,7 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 	_build_through(_highest + LOOKAHEAD)
 	_ledges[_highest + 1].prepare_boarding()
 	_start_rock_crossing(ledge)
+	_start_flame_vent(ledge)
 	_start_arrow_volley(ledge)
 	_reach_milestones(previous_highest)
 	# Below the death boundary, a ledge is already unreachable. Don't spend
@@ -511,10 +527,12 @@ func _on_ledge_landed(ledge: PlatformerLedge) -> void:
 func _on_ledge_departed(ledge: PlatformerLedge, jumped: bool) -> void:
 	var target: PlatformerLedge = _ledges.get(ledge.height_index + 1) if jumped else null
 	_show_reveal(target)
+	if target != null and target.height_index > _highest:
+		_start_flame_vent(target, true)
 
 
 func _start_rock_crossing(ledge: PlatformerLedge) -> void:
-	if is_instance_valid(_volley):
+	if is_instance_valid(_volley) or is_instance_valid(_flame_vent):
 		return
 	var approach_index: int = ledge.height_index
 	var last_approach: int = approach_index + _ROCK_START_LEAD
@@ -524,14 +542,10 @@ func _start_rock_crossing(ledge: PlatformerLedge) -> void:
 		return
 	var lane: Vector2 = _rock_crossings[approach_index]
 	var lower: PlatformerLedge = _ledges[approach_index + 1]
-	var half_width: float = lower.surface_width * 0.5
-	var landing_edges: Vector2 = Vector2(
-		lower.global_position.x - half_width, lower.global_position.x + half_width
-	)
 	var rock: PlatformerRock = _ROCK_SCENE.instantiate()
 	rock.position = _rocks_root.to_local(_ledges_root.to_global(Vector2(lane.x, lower.position.y)))
 	rock.span = lane.y
-	rock.hero_struck.connect(_hero.shove_off_ledge.bind(landing_edges))
+	rock.hero_struck.connect(_hero.shove_off_ledge.bind(lower.horizontal_edges()))
 	rock.crossing_cleared.connect(_on_rock_crossing_cleared.bind(approach_index))
 	_rock_crossings.erase(approach_index)
 	_rock_approach = approach_index
@@ -548,21 +562,11 @@ func _on_rock_crossing_cleared(approach_index: int) -> void:
 
 func _start_arrow_volley(approach: PlatformerLedge) -> void:
 	var index: int = approach.height_index
-	if not arrow_volleys_enabled or index < _next_volley_slot or is_instance_valid(_volley):
+	if not arrow_volleys_enabled or index < _next_volley_slot:
 		return
-	if _rock_passing or index <= _rock_approach + _VOLLEY_ROCK_BUFFER:
-		return
-	for neighbor: int in range(index, index + _VOLLEY_ROCK_BUFFER + 1):
-		if _rock_crossings.has(neighbor):
-			return
 	var target: PlatformerLedge = _ledges[index + 1]
-	for ledge: PlatformerLedge in [approach, target]:
-		var neighbor: int = ledge.height_index
-		if ledge.variant != PlatformerLedge.Variant.STANDARD or ledge.hints_reveal:
-			return
-		if (_is_protected_ledge(neighbor) or _counterweights.has(neighbor - 1)
-				or _counterweights.has(neighbor - 2)):
-			return
+	if not _can_place_wall_hazard(approach, target):
+		return
 
 	var left: float = _volleys_root.to_local(_left_wall.global_position).x
 	var right: float = _volleys_root.to_local(_right_wall.global_position).x
@@ -576,6 +580,51 @@ func _start_arrow_volley(approach: PlatformerLedge) -> void:
 	_volley.hero_struck.connect(_hero.shove_from_volley)
 	_next_volley_slot = index + _VOLLEY_SPACING
 	_volleys_root.add_child(_volley)
+
+
+func _start_flame_vent(approach: PlatformerLedge, hold_ignition: bool = false) -> void:
+	var index: int = approach.height_index
+	if not flame_vents_enabled or index < _next_flame_slot:
+		return
+	var target: PlatformerLedge = _ledges[index + 1]
+	if not _can_place_wall_hazard(approach, target):
+		return
+	var left: float = _flame_vents_root.to_local(_left_wall.global_position).x
+	var right: float = _flame_vents_root.to_local(_right_wall.global_position).x
+	var landing: Vector2 = _flame_vents_root.to_local(target.global_position)
+	var from_left: bool = landing.x <= (left + right) * 0.5
+	var wall_x: float = left if from_left else right
+
+	_flame_vent = _FLAME_VENT_SCENE.instantiate()
+	_flame_vent.position = Vector2(wall_x, landing.y - _FLAME_HEIGHT_ABOVE_TARGET)
+	_flame_vent.rotation = 0.0 if from_left else PI
+	_flame_vent.reach = right - left
+	# An incoming jump can brush the lane above the safe takeoff ledge.
+	_flame_vent.ignition_held = hold_ignition
+	_flame_vent.hero_struck.connect(_hero.shove_off_ledge.bind(target.horizontal_edges()))
+	_flame_approach = index
+	if not hold_ignition:
+		_next_flame_slot = index + _FLAME_SPACING
+	_flame_vents_root.add_child(_flame_vent)
+
+
+func _can_place_wall_hazard(approach: PlatformerLedge, target: PlatformerLedge) -> bool:
+	if is_instance_valid(_volley) or is_instance_valid(_flame_vent):
+		return false
+	var index: int = approach.height_index
+	if _rock_passing or index <= _rock_approach + _WALL_HAZARD_ROCK_BUFFER:
+		return false
+	for neighbor: int in range(index, index + _WALL_HAZARD_ROCK_BUFFER + 1):
+		if _rock_crossings.has(neighbor):
+			return false
+	for ledge: PlatformerLedge in [approach, target]:
+		var neighbor: int = ledge.height_index
+		if ledge.variant != PlatformerLedge.Variant.STANDARD or ledge.hints_reveal:
+			return false
+		if (_is_protected_ledge(neighbor) or _counterweights.has(neighbor - 1)
+				or _counterweights.has(neighbor - 2)):
+			return false
+	return true
 
 
 func _show_reveal(ledge: PlatformerLedge) -> void:
@@ -663,6 +712,10 @@ func _advance_crumble(delta: float) -> void:
 		if _ledges[_next_retirement].is_first_crossing():
 			return
 		if _counterweights.has(_next_retirement) and _counterweights[_next_retirement].holds_crumble():
+			return
+		# Only protect the takeoff ledge, and only through the first clear crossing window.
+		if (_next_retirement == _highest and _highest == _flame_approach
+				and is_instance_valid(_flame_vent) and _flame_vent.holds_crumble()):
 			return
 		# Give the player one boarding window even if the ledge is across the shaft.
 		if _next_retirement == _highest and _ledges[_highest + 1].is_boarding_pending():

@@ -2,11 +2,13 @@
 extends SceneTree
 
 enum RockCrossing { WAIT, RUSH, LOWER_LEDGE, UPPER_LEDGE, BELOW_CROSSING }
+enum FlameCrossing { WAIT, RUSH, IDLE }
 
 const RUN_SCENE: PackedScene = preload("res://scenes/quests/platformer_run.tscn")
 const HERO_SCENE: PackedScene = preload("res://scenes/quests/platformer_hero.tscn")
 const LEDGE_SCENE: PackedScene = preload("res://scenes/quests/platformer_ledge.tscn")
 const VOLLEY_SCENE: PackedScene = preload("res://scenes/quests/platformer_arrow_volley.tscn")
+const FLAME_VENT_SCENE: PackedScene = preload("res://scenes/quests/platformer_flame_vent.tscn")
 const KIND = PlatformerLedge.Variant
 const COURSE_SEED: int = 4826
 const VARIANT_SEED: int = 4826
@@ -15,7 +17,7 @@ const OPENING_SAMPLE: int = 20
 var _failures: int = 0
 var _last_landing: int = -1
 var _rock_hits: int = 0
-var _arrow_hits: Array[float] = []
+var _wall_hazard_hits: Array[float] = []
 var _shot_headings: Array[Vector2] = []
 
 
@@ -33,6 +35,12 @@ func _initialize() -> void:
 	await _test_rock_shove_at_walls()
 	await _test_arrow_crossing()
 	await _test_arrow_hit()
+	await _test_flame_crossing(FlameCrossing.WAIT)
+	await _test_flame_crossing(FlameCrossing.RUSH)
+	await _test_flame_crossing(FlameCrossing.IDLE)
+	await _test_flame_warning_on_approach()
+	await _test_flame_hits()
+	await _test_repeating_flame()
 	await _test_variant_surfaces()
 	await _test_runup_exit(COURSE_SEED, VARIANT_SEED)
 	await _test_runup_exit(42, 81273)
@@ -242,6 +250,8 @@ func _test_rock_crossing(crossing: RockCrossing) -> Dictionary[int, Vector2]:
 		"The boulder should start falling from above before the crossing.")
 	var volleys: Node2D = run.get_node("Volleys")
 	_expect(volleys.get_child_count() == 0, "A volley should not overlap a boulder crossing.")
+	var vents: Node2D = run.get_node("FlameVents")
+	_expect(vents.get_child_count() == 0, "A vent should not overlap a boulder crossing.")
 	if rock == null:
 		run.free()
 		return schedule
@@ -544,6 +554,7 @@ func _test_arrow_crossing() -> void:
 	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
 	run.falling_rocks_enabled = false
+	run.flame_vents_enabled = false
 	root.add_child(run)
 	run.call("_build_through", 60)
 	var hero: PlatformerHero = run.get_node("Hero")
@@ -624,12 +635,13 @@ func _test_arrow_hit() -> void:
 	var volley: PlatformerArrowVolley = VOLLEY_SCENE.instantiate()
 	volley.position = Vector2(260, 100)
 	volley.aim_target = hero
-	_arrow_hits.clear()
-	volley.hero_struck.connect(_on_arrow_struck)
+	_wall_hazard_hits.clear()
+	volley.hero_struck.connect(_on_wall_hazard_struck)
 	volley.hero_struck.connect(hero.shove_from_volley)
 	root.add_child(volley)
 	await _frames(138)
-	_expect(_arrow_hits.size() == 2 and _arrow_hits[0] < 0.0 and _arrow_hits[1] < 0.0
+	_expect(_wall_hazard_hits.size() == 2 and _wall_hazard_hits[0] < 0.0
+		and _wall_hazard_hits[1] < 0.0
 		and float(hero.get("_shove_velocity")) < 0.0,
 		"Two leftward rounds should each hit once and shove the hero left.")
 	volley.free()
@@ -641,8 +653,218 @@ func _on_volley_child_entered(child: Node) -> void:
 		_shot_headings.append(child.transform.x)
 
 
-func _on_arrow_struck(direction: float) -> void:
-	_arrow_hits.append(direction)
+func _on_wall_hazard_struck(hit_value: float) -> void:
+	_wall_hazard_hits.append(hit_value)
+
+
+func _test_flame_crossing(crossing: FlameCrossing) -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
+	run.variant_seed = VARIANT_SEED
+	root.add_child(run)
+	run.call("_build_through", 125)
+	var hero: PlatformerHero = run.get_node("Hero")
+	var ledges: Node2D = run.get_node("Ledges")
+	var camera: Camera2D = run.get_node("Camera")
+	var vents: Node2D = run.get_node("FlameVents")
+	var approach: PlatformerLedge = null
+	var vent: PlatformerFlameVent = null
+	for index: int in range(PlatformerRun.WARMUP_END - 1, 121):
+		approach = _find_ledge(ledges, index)
+		camera.position.y = approach.position.y - PlatformerRun.CAMERA_LEAD
+		camera.reset_smoothing()
+		camera.force_update_scroll()
+		hero.position = approach.position + Vector2.UP * 2.0
+		hero.velocity = Vector2.ZERO
+		await _frames(5)
+		if vents.get_child_count() > 0:
+			vent = vents.get_child(0)
+			break
+	_expect(vent != null, "The seeded climb should offer a vent with all hazards enabled.")
+	if vent == null:
+		run.free()
+		return
+	var index: int = approach.height_index
+	var target: PlatformerLedge = _find_ledge(ledges, index + 1)
+	var volleys: Node2D = run.get_node("Volleys")
+	var rocks: Node2D = run.get_node("Rocks")
+	_expect(index > PlatformerRun.WARMUP_END and approach.variant == KIND.STANDARD
+		and target.variant == KIND.STANDARD and _standing_on(hero, approach),
+		"A post-warmup landing should start the vent on a standard crossing.")
+	_expect(volleys.get_child_count() == 0 and rocks.get_child_count() == 0,
+		"The vent should not overlap other hazards.")
+	var left: Node2D = run.get_node("Walls/Left")
+	var right: Node2D = run.get_node("Walls/Right")
+	var from_left: bool = vent.transform.x.x > 0.0
+	var mount: Node2D = left if from_left else right
+	var far_wall: Node2D = right if from_left else left
+	var hitbox: CollisionShape2D = vent.get_node("CollisionShape2D")
+	var extent: Rect2 = hitbox.shape.get_rect()
+	_expect(is_equal_approx(vent.global_position.x, mount.global_position.x)
+		and is_equal_approx(vent.to_global(Vector2(vent.reach, 0)).x, far_wall.global_position.x)
+		and is_equal_approx(hitbox.to_global(Vector2(extent.end.x, 0)).x, far_wall.global_position.x),
+		"The jet and its collision should extend all the way to the opposite wall.")
+	_wall_hazard_hits.clear()
+	vent.hero_struck.connect(_on_wall_hazard_struck)
+	if crossing == FlameCrossing.RUSH:
+		await _expect_flame_knockoff(hero, target, 1.0 if from_left else -1.0)
+		run.free()
+		return
+	hero.ledge_landed.connect(_on_ledge_landed)
+	while int(run.get("_next_retirement")) < index:
+		var oldest: PlatformerLedge = run.call("_remove_oldest")
+		oldest.queue_free()
+		run.call("_skip_consumed_ledges")
+	run.set("_crumble_progress", 1.0)
+	var burst_end: float = vent.warning_seconds + vent.burst_seconds
+	await _frames(ceili(burst_end * 60.0))
+	_expect(_standing_on(hero, approach) and not bool(approach.get("_retiring"))
+		and _wall_hazard_hits.is_empty(),
+		"An overdue takeoff ledge should stay solid and safe until the fire clears.")
+	if crossing == FlameCrossing.IDLE:
+		await _frames(ceili(vent.clear_seconds * 60.0) + 2)
+		_expect(is_instance_valid(vent) and bool(approach.get("_retiring")),
+			"Idling through the clear window should release crumble without removing the vent.")
+		run.free()
+		return
+	_last_landing = index
+	await _jump_to(hero, approach, target)
+	_expect(_last_landing == index + 1 and _wall_hazard_hits.is_empty(),
+		"Waiting out the burst should leave time for a real jump without getting hit.")
+	await _frames(2)
+	_expect(not is_instance_valid(approach) or bool(approach.get("_retiring")),
+		"Climbing past the vent should release the takeoff ledge to normal crumble.")
+	run.free()
+
+
+func _expect_flame_knockoff(hero: PlatformerHero, ledge: PlatformerLedge, away: float) -> void:
+	hero.position = ledge.position + Vector2(-away * ledge.surface_width * 0.35, -2.0)
+	hero.velocity = Vector2.ZERO
+	await _frames(5)
+	_expect(_standing_on(hero, ledge), "The hero should be on the landing before ignition.")
+	for frame: int in 24:
+		if not _wall_hazard_hits.is_empty():
+			break
+		await physics_frame
+	var resist: StringName = &"move_left" if away > 0.0 else &"move_right"
+	Input.action_press(resist)
+	var cleared_ledge: bool = false
+	for frame: int in 20:
+		var offset: float = away * (hero.global_position.x - ledge.global_position.x)
+		if offset > ledge.surface_width * 0.5 + 10.0 and not hero.is_on_floor():
+			cleared_ledge = true
+			break
+		await physics_frame
+	Input.action_release(resist)
+	_expect(not _wall_hazard_hits.is_empty() and cleared_ledge,
+		"The flame should throw a grounded hero off the ledge even against movement input.")
+
+
+func _test_flame_warning_on_approach() -> void:
+	var run: PlatformerRun = RUN_SCENE.instantiate()
+	run.course_seed = COURSE_SEED
+	run.variant_seed = VARIANT_SEED
+	run.falling_rocks_enabled = false
+	run.arrow_volleys_enabled = false
+	root.add_child(run)
+	run.call("_build_through", PlatformerRun.WARMUP_END + PlatformerRun.LOOKAHEAD)
+	var hero: PlatformerHero = run.get_node("Hero")
+	var ledges: Node2D = run.get_node("Ledges")
+	var vents: Node2D = run.get_node("FlameVents")
+	var source: PlatformerLedge = _find_ledge(ledges, PlatformerRun.WARMUP_END)
+	var approach: PlatformerLedge = _find_ledge(ledges, source.height_index + 1)
+	var target: PlatformerLedge = _find_ledge(ledges, approach.height_index + 1)
+	hero.ledge_landed.connect(_on_ledge_landed)
+	hero.position = source.position + Vector2.UP * 2.0
+	await _frames(5)
+	_expect(_standing_on(hero, source) and vents.get_child_count() == 0,
+		"The vent should not spend its warning before the incoming jump.")
+	_wall_hazard_hits.clear()
+	vents.child_entered_tree.connect(_on_flame_vent_armed, CONNECT_ONE_SHOT)
+	await _jump_to(hero, source, approach)
+	var vent: PlatformerFlameVent = vents.get_child(0) if vents.get_child_count() else null
+	_expect(_standing_on(hero, approach) and _wall_hazard_hits.is_empty(),
+		"The incoming jump should reach the takeoff ledge without a flame hit.")
+	_expect(vent != null and bool(vent.call("_is_burning")),
+		"The warning must already have played by the time the hero lands.")
+	if vent != null and _standing_on(hero, approach):
+		await _jump_to(hero, approach, target)
+		_expect(not _wall_hazard_hits.is_empty(),
+			"Jumping again immediately should hit the active jet.")
+	run.free()
+
+
+func _on_flame_vent_armed(child: Node) -> void:
+	if child is PlatformerFlameVent:
+		child.hero_struck.connect(_on_wall_hazard_struck)
+
+
+func _test_flame_hits() -> void:
+	for direction: float in [1.0, -1.0]:
+		var vent: PlatformerFlameVent = FLAME_VENT_SCENE.instantiate()
+		vent.position = Vector2(12 if direction > 0.0 else 628, 160)
+		vent.rotation = 0.0 if direction > 0.0 else PI
+		vent.reach = 616.0
+		var distance: float = 60.0 if direction > 0.0 else vent.reach - 16.0
+		var inside: Vector2 = vent.position + Vector2(direction * distance, 18.0)
+		var outside: Vector2 = inside + Vector2.DOWN * 36.0
+		var hero: PlatformerHero = HERO_SCENE.instantiate()
+		hero.position = inside if direction > 0.0 else outside
+		root.add_child(hero)
+		hero.set_physics_process(false)
+		_wall_hazard_hits.clear()
+		vent.hero_struck.connect(_on_wall_hazard_struck)
+		vent.hero_struck.connect(hero.shove_off_ledge.bind(Vector2(inside.x, inside.x)))
+		root.add_child(vent)
+		await _frames(18) # 0.30s: the warning is still safe.
+		_expect(_wall_hazard_hits.is_empty(), "The flame warning must not shove the hero.")
+		await _frames(9) # 0.45s: the flame should already be active.
+		if direction < 0.0:
+			await _frames(56) # Past the old 1.35s cutoff, but still inside the longer burst.
+			_expect(_wall_hazard_hits.is_empty(), "A hero below the flame lane should stay safe.")
+			hero.position = inside
+			await _frames(3)
+		_expect(_wall_hazard_hits == [vent.global_position.x]
+			and signf(float(hero.get("_shove_velocity"))) == direction,
+			"The jet should hit by 0.45s and still reach the far wall at 1.4s.")
+		vent.free()
+		hero.free()
+
+
+func _test_repeating_flame() -> void:
+	var fixture: Node2D = Node2D.new()
+	root.add_child(fixture)
+	var camera: Camera2D = Camera2D.new()
+	camera.position = Vector2(320, 180)
+	fixture.add_child(camera)
+	camera.make_current()
+	var vent: PlatformerFlameVent = FLAME_VENT_SCENE.instantiate()
+	vent.position = Vector2(12, 160)
+	var hero: PlatformerHero = HERO_SCENE.instantiate()
+	hero.position = vent.position + Vector2(80, 18)
+	fixture.add_child(hero)
+	hero.set_physics_process(false)
+	_wall_hazard_hits.clear()
+	vent.hero_struck.connect(_on_wall_hazard_struck)
+	fixture.add_child(vent)
+	await _frames(30)
+	_expect(_wall_hazard_hits.size() == 1, "Continuous contact should not hit every tick.")
+	await _frames(42)
+	_expect(_wall_hazard_hits.size() >= 3,
+		"A hero who stays in the lane should take repeated hits in a single burst.")
+	await _frames(28)
+	var first_burst_hits: int = _wall_hazard_hits.size()
+	await _frames(62)
+	_expect(is_instance_valid(vent) and _wall_hazard_hits.size() == first_burst_hits,
+		"The break and the next warning should be harmless even while the hero stays in range.")
+	await _frames(24)
+	_expect(_wall_hazard_hits.size() > first_burst_hits,
+		"The same vent should fire again and hit the hero without requiring reentry.")
+	camera.position.y = 160.0 - root.get_visible_rect().size.y * 0.5 - 32.0
+	camera.force_update_scroll()
+	await _frames(3)
+	_expect(not is_instance_valid(vent), "A vent should stop once it scrolls below the camera.")
+	fixture.free()
 
 
 func _test_variant_surfaces() -> void:
@@ -1233,6 +1455,7 @@ func _test_consumed_ledge_retirement() -> void:
 	var run: PlatformerRun = RUN_SCENE.instantiate()
 	run.course_seed = COURSE_SEED
 	run.variant_seed = VARIANT_SEED
+	run.flame_vents_enabled = false
 	root.add_child(run)
 	run.set_physics_process(false)
 	run.call("_build_through", 110)
@@ -1309,6 +1532,7 @@ func _test_climb_and_fall() -> void:
 	run.variant_seed = VARIANT_SEED
 	run.falling_rocks_enabled = false # The route geometry bot does not dodge.
 	run.arrow_volleys_enabled = false
+	run.flame_vents_enabled = false
 	run.duration_seconds = 480 # The bot centers each landing before lining up the next jump.
 	root.add_child(run)
 	run.show_hero(HeroData.create("Climb smoke"))
