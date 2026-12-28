@@ -84,7 +84,7 @@ level in proportion to hero power. Both silently cancel out earned power.
 ### 5.1 Slots
 
 - **Three hero slots**, fully isolated. Separate level, class, skills, equipment,
-  gold, gacha. A second hero starts from absolute zero.
+  gold, gacha and crafting materials. A second hero starts from absolute zero.
 - Isolated slots *are* the respec system — see 5.4.
 - Optional per-hero **hardcore flag** chosen at creation: the hero is lost if a
   run ends in death or a retreat, in exchange for increased gold. Opt-in only, never forced.
@@ -379,6 +379,11 @@ Four slots, each with a distinct job so no two ever compete for the same stat:
 
 ### 5.7 Acquisition
 
+- **Crafting materials** have their own stash in each hero save and never take
+  gear slots. Iron Ingot, Leather Hide and Linen are the first three material
+  definitions in `resources/materials/`, each with a permanent ID that saves
+  use for its quantity. Heroes from older saves start with an empty stash.
+  Recipes and sources of materials are not implemented yet.
 - **Items drop during runs**, randomly, and must be physically picked up.
 - **Gold buys gear in two places.** The store sells chosen items, always Common;
   gacha packs sell a random roll at any rarity. Both pay out into the

@@ -10,7 +10,8 @@ extends Resource
 ## 3: the Bow became the Crossbow; upgrade() renames carried bows.
 ## 4: heroes earn skill points; upgrade() gives older heroes the ones their levels earned.
 ## 5: armour rolls stat points; upgrade() rolls them for armour that has none.
-const FORMAT_VERSION: int = 5
+## 6: materials are stored by ID; older saves default to an empty stash.
+const FORMAT_VERSION: int = 6
 const STARTING_CLASS: StringName = &"novice"
 ## Every hero starts with every base weapon so they can find the one that suits
 ## their stats: this one held, the rest carried.
@@ -38,6 +39,8 @@ const SKILL_RESET_COST_PER_POINT: int = 5
 ## see inventory_capacity().
 const BASE_INVENTORY_SIZE: int = 25
 
+const _MAX_MATERIAL_COUNT: int = 9223372036854775807
+
 ## Zero (the default) means the file predates versioning. Left at a non-default
 ## on purpose: Godot omits default-valued fields when saving, which would drop
 ## the version line from every file.
@@ -50,6 +53,8 @@ const BASE_INVENTORY_SIZE: int = 25
 ## Every class the hero was before `class_id`, oldest first. Empty for a hero
 ## still in their starting class, so older saves need no upgrade.
 @export var past_classes: Array[StringName] = []
+
+@export_storage var _material_counts: Dictionary[StringName, int] = {}
 
 @export_group("Stats")
 @export var strength: int = STARTING_STAT
@@ -562,6 +567,41 @@ func inventory_capacity() -> int:
 
 func is_inventory_full() -> bool:
 	return inventory.size() >= inventory_capacity()
+
+
+func material_count(material_id: StringName) -> int:
+	return _material_counts.get(material_id, 0)
+
+
+func grant_material(material_id: StringName, amount: int) -> bool:
+	if material_id.is_empty() or amount <= 0:
+		push_error("HeroData: cannot grant %d of material '%s'." % [amount, material_id])
+		return false
+	var current: int = material_count(material_id)
+	if amount > _MAX_MATERIAL_COUNT - current:
+		push_error("HeroData: granting %d of material '%s' would overflow." % [amount, material_id])
+		return false
+	_material_counts[material_id] = current + amount
+	emit_changed()
+	return true
+
+
+func spend_material(material_id: StringName, amount: int) -> bool:
+	if material_id.is_empty() or amount <= 0:
+		push_error("HeroData: cannot spend %d of material '%s'." % [amount, material_id])
+		return false
+	var current: int = material_count(material_id)
+	if amount > current:
+		push_warning("HeroData: cannot spend %d of material '%s' with %d available." % [
+			amount, material_id, current,
+		])
+		return false
+	if amount == current:
+		_material_counts.erase(material_id)
+	else:
+		_material_counts[material_id] = current - amount
+	emit_changed()
+	return true
 
 
 ## Gold for the hero's next inventory upgrade, or -1 when they have every one.
