@@ -3,10 +3,9 @@ extends EquipmentItem
 ## One Armour item: the art pool it was rolled from and the piece worn on each
 ## layer.
 ##
-## Each piece is rolled separately from its base class's pool when the item is
-## acquired, and the piece numbers are stored here rather than re-rolled. That
-## is what keeps an existing item looking the same after art is added to a
-## pool. A piece id is the zero-padded number in the art's file name, so ids
+## Each piece is selected or rolled separately from its base class's pool.
+## Storing the piece numbers keeps an existing item looking the same after art
+## is added. A piece id is the zero-padded number in the art's file name, so ids
 ## are never renumbered or reused; 0 means the item has no such piece.
 ##
 ## The inventory icon stacks each piece's own 16x16 icon, drawn beside its

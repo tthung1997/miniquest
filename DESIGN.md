@@ -383,7 +383,15 @@ Four slots, each with a distinct job so no two ever compete for the same stat:
   gear slots. Iron Ingot, Leather Hide and Linen are the first three material
   definitions in `resources/materials/`, each with a permanent ID that saves
   use for its quantity. Heroes from older saves start with an empty stash.
-  Recipes and sources of materials are not implemented yet.
+- **Crafting** uses reusable, per-hero recipe unlocks saved by ID. The starter
+  recipes in `resources/recipes/` are Sword, Leather Shoes and Mage Armour.
+  Weapons and boots retain their template stats; armour uses the selected
+  pieces from one class pool and rolls its stats as one item. The result goes
+  into one free gear cell, and inputs are spent only when the item is granted.
+  Recipes set the rarity weights; an optional Briar Amber Chip, Shard or Heart
+  costs one material and raises the higher-rarity odds without fixing the
+  outcome. Preview and crafting use the same distribution. The hub UI and
+  ways to acquire recipes, materials and catalysts are separate work.
 - **Items drop during runs**, randomly, and must be physically picked up.
 - **Gold buys gear in two places.** The store sells chosen items, always Common;
   gacha packs sell a random roll at any rarity. Both pay out into the
