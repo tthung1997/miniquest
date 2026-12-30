@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3]
+
+[ext_resource type="Script" path="res://scripts/materials/material_data.gd" id="1_data"]
+
+[resource]
+script = ExtResource("1_data")
+id = &"briar_amber_shard"
+display_name = "Briar Amber Shard"
+catalyst_strength = 0.5

@@ -11,7 +11,8 @@ extends Resource
 ## 4: heroes earn skill points; upgrade() gives older heroes the ones their levels earned.
 ## 5: armour rolls stat points; upgrade() rolls them for armour that has none.
 ## 6: materials are stored by ID; older saves default to an empty stash.
-const FORMAT_VERSION: int = 6
+## 7: learned recipes are stored by ID; older saves start with none.
+const FORMAT_VERSION: int = 7
 const STARTING_CLASS: StringName = &"novice"
 ## Every hero starts with every base weapon so they can find the one that suits
 ## their stats: this one held, the rest carried.
@@ -55,6 +56,7 @@ const _MAX_MATERIAL_COUNT: int = 9223372036854775807
 @export var past_classes: Array[StringName] = []
 
 @export_storage var _material_counts: Dictionary[StringName, int] = {}
+@export_storage var _known_recipe_ids: Array[StringName] = []
 
 @export_group("Stats")
 @export var strength: int = STARTING_STAT
@@ -587,19 +589,46 @@ func grant_material(material_id: StringName, amount: int) -> bool:
 
 
 func spend_material(material_id: StringName, amount: int) -> bool:
-	if material_id.is_empty() or amount <= 0:
-		push_error("HeroData: cannot spend %d of material '%s'." % [amount, material_id])
+	if not _can_spend_material(material_id, amount):
 		return false
-	var current: int = material_count(material_id)
-	if amount > current:
-		push_warning("HeroData: cannot spend %d of material '%s' with %d available." % [
-			amount, material_id, current,
-		])
+	_deduct_material(material_id, amount)
+	emit_changed()
+	return true
+
+
+func knows_recipe(recipe_id: StringName) -> bool:
+	return _known_recipe_ids.has(recipe_id)
+
+
+func known_recipe_ids() -> Array[StringName]:
+	return _known_recipe_ids.duplicate()
+
+
+## True only when a recipe was newly learned. No change or notification on a duplicate.
+func learn_recipe(recipe_id: StringName) -> bool:
+	if recipe_id.is_empty():
+		push_error("HeroData: cannot learn a recipe without an ID.")
 		return false
-	if amount == current:
-		_material_counts.erase(material_id)
-	else:
-		_material_counts[material_id] = current - amount
+	if knows_recipe(recipe_id):
+		return false
+	_known_recipe_ids.append(recipe_id)
+	emit_changed()
+	return true
+
+
+## Spend every input and carry the item in one change, or change nothing.
+func exchange_materials_for_item(item: EquipmentItem, costs: Dictionary[StringName, int]) -> bool:
+	if costs.is_empty():
+		push_error("HeroData: a material exchange needs at least one cost.")
+		return false
+	if not _can_add_to_inventory(item):
+		return false
+	for material_id: StringName in costs:
+		if not _can_spend_material(material_id, costs[material_id]):
+			return false
+	for material_id: StringName in costs:
+		_deduct_material(material_id, costs[material_id])
+	inventory.append(item)
 	emit_changed()
 	return true
 
@@ -638,14 +667,7 @@ func upgrade_bag() -> bool:
 ## Put `item` on the end of the inventory. Fails with an error when the
 ## inventory is full or already holds it.
 func add_to_inventory(item: EquipmentItem) -> bool:
-	if item == null:
-		push_error("HeroData: cannot carry an empty item.")
-		return false
-	if inventory.has(item):
-		push_error("HeroData: %s is already carried." % item.get_display_name())
-		return false
-	if is_inventory_full():
-		push_error("HeroData: no room to carry %s." % item.get_display_name())
+	if not _can_add_to_inventory(item):
 		return false
 	inventory.append(item)
 	emit_changed()
@@ -750,6 +772,40 @@ func unequip(slot: EquipmentItem.Slot) -> bool:
 		return false
 	inventory.append(item)
 	emit_changed()
+	return true
+
+
+func _can_spend_material(material_id: StringName, amount: int) -> bool:
+	if material_id.is_empty() or amount <= 0:
+		push_error("HeroData: cannot spend %d of material '%s'." % [amount, material_id])
+		return false
+	var current: int = material_count(material_id)
+	if amount > current:
+		push_warning("HeroData: cannot spend %d of material '%s' with %d available." % [
+			amount, material_id, current,
+		])
+		return false
+	return true
+
+
+func _deduct_material(material_id: StringName, amount: int) -> void:
+	var remaining: int = material_count(material_id) - amount
+	if remaining == 0:
+		_material_counts.erase(material_id)
+	else:
+		_material_counts[material_id] = remaining
+
+
+func _can_add_to_inventory(item: EquipmentItem) -> bool:
+	if item == null:
+		push_error("HeroData: cannot carry an empty item.")
+		return false
+	if inventory.has(item):
+		push_error("HeroData: %s is already carried." % item.get_display_name())
+		return false
+	if is_inventory_full():
+		push_error("HeroData: no room to carry %s." % item.get_display_name())
+		return false
 	return true
 
 

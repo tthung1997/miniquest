@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RecipeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/crafting/recipe_data.gd" id="1_recipe"]
+[ext_resource type="Script" path="res://scripts/crafting/recipe_ingredient.gd" id="2_ingredient"]
+[ext_resource type="Resource" path="res://resources/materials/iron_ingot.tres" id="3_iron"]
+[ext_resource type="Resource" path="res://resources/materials/leather_strip.tres" id="4_leather"]
+[ext_resource type="Resource" path="res://resources/weapons/sword.tres" id="5_sword"]
+
+[sub_resource type="Resource" id="Resource_iron"]
+script = ExtResource("2_ingredient")
+material = ExtResource("3_iron")
+quantity = 3
+
+[sub_resource type="Resource" id="Resource_leather"]
+script = ExtResource("2_ingredient")
+material = ExtResource("4_leather")
+quantity = 1
+
+[resource]
+script = ExtResource("1_recipe")
+id = &"sword"
+ingredients = Array[ExtResource("2_ingredient")]([SubResource("Resource_iron"), SubResource("Resource_leather")])
+accepts_catalyst = true
+rarity_weights = Dictionary[StringName, float]({
+&"common": 65.0,
+&"uncommon": 25.0,
+&"rare": 8.0,
+&"epic": 1.5,
+&"legendary": 0.5
+})
+weapon = ExtResource("5_sword")
